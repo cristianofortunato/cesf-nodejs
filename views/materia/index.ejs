@@ -1,0 +1,209 @@
+<%- include('../layout', { title: 'materia', user: user, body: '' }) %>
+<section>
+  <h2>materia</h2>
+  <a class="btn primary" href="/materia/novo"><i class="fa-solid fa-plus"></i> Novo</a>
+  <div class="table-wrap">
+    <table class="table materia-grid">
+      <thead><tr><th>Nome</th><th>Ações</th></tr></thead>
+      <tbody>
+        <% materia.forEach(r => { %>
+          <tr data-materia-id="<%= r['cd_materia'] %>">
+            <td><%= r['dsc_materia'] %></td>
+            <td>
+              <div class="action-group">
+                <button
+                  class="btn action-btn btn-edit"
+                  type="button"
+                  data-id="<%= r['cd_materia'] %>"
+                  data-nome="<%= r['dsc_materia'] %>"
+                >
+                  <i class="fa-solid fa-pen-to-square"></i> Editar
+                </button>
+                <button class="btn danger action-btn btn-excluir-materia" type="button" data-id="<%= r['cd_materia'] %>"><i class="fa-solid fa-trash"></i> Excluir</button>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div id="materiaDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="materiaDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharMateriaDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="materiaDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir esta matéria?</p>
+    <div class="action-group" style="margin-top:14px;">
+      <button id="btnConfirmarExcluirMateria" class="btn danger action-btn" type="button"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarMateriaDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="materiaDeleteSuccessModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="materiaDeleteSuccessTitle" hidden>
+  <div class="modal-card" style="max-width:420px; text-align:center;">
+    <button id="btnFecharMateriaDeleteSuccessModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="materiaDeleteSuccessTitle"><i class="fa-solid fa-circle-check" style="color:var(--success, #22c55e);"></i> Matéria excluída</h3>
+    <p>A matéria foi excluída com sucesso.</p>
+    <div style="margin-top:14px;">
+      <button id="btnOkMateriaDeleteSuccess" class="btn primary" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="materiaModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="materiaModalTitulo" hidden>
+  <div class="modal-card" style="width:min(520px, 96vw)">
+    <button id="btnFecharMateriaModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="materiaModalTitulo">Editar Matéria</h3>
+    <form id="materiaEditForm" method="post" action="">
+      <label>Nome<input id="materiaNomeInput" name="dsc_materia" type="text" maxlength="50" required /></label>
+      <div style="margin-top:14px">
+        <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        <button id="btnCancelarMateriaModal" class="btn" type="button">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const materiaDeleteModal = document.getElementById('materiaDeleteModal');
+  const btnFecharMateriaDeleteModal = document.getElementById('btnFecharMateriaDeleteModal');
+  const btnCancelarMateriaDeleteModal = document.getElementById('btnCancelarMateriaDeleteModal');
+  const btnConfirmarExcluirMateria = document.getElementById('btnConfirmarExcluirMateria');
+
+  const materiaDeleteSuccessModal = document.getElementById('materiaDeleteSuccessModal');
+  const btnFecharMateriaDeleteSuccessModal = document.getElementById('btnFecharMateriaDeleteSuccessModal');
+  const btnOkMateriaDeleteSuccess = document.getElementById('btnOkMateriaDeleteSuccess');
+
+  let _materiaDeleteId = null;
+
+  function openMateriaDeleteModal(id) {
+    _materiaDeleteId = id;
+    materiaDeleteModal.hidden = false;
+  }
+
+  function closeMateriaDeleteModal() {
+    materiaDeleteModal.hidden = true;
+    _materiaDeleteId = null;
+  }
+
+  function openMateriaDeleteSuccessModal() {
+    materiaDeleteSuccessModal.hidden = false;
+  }
+
+  function closeMateriaDeleteSuccessModal() {
+    materiaDeleteSuccessModal.hidden = true;
+  }
+
+  btnConfirmarExcluirMateria.addEventListener('click', async () => {
+    if (!_materiaDeleteId) return;
+    const id = _materiaDeleteId;
+    btnConfirmarExcluirMateria.disabled = true;
+    try {
+      const response = await fetch(`/materia/${encodeURIComponent(id)}/excluir`, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!response.ok) throw new Error('Erro ao excluir');
+      const data = await response.json();
+      if (data.success) {
+        closeMateriaDeleteModal();
+        const row = document.querySelector(`tr[data-materia-id="${id}"]`);
+        if (row) row.remove();
+        openMateriaDeleteSuccessModal();
+      }
+    } catch (err) {
+      alert('Erro ao excluir a matéria. Tente novamente.');
+    } finally {
+      btnConfirmarExcluirMateria.disabled = false;
+    }
+  });
+
+  btnFecharMateriaDeleteSuccessModal.addEventListener('click', closeMateriaDeleteSuccessModal);
+  btnOkMateriaDeleteSuccess.addEventListener('click', closeMateriaDeleteSuccessModal);
+
+  materiaDeleteSuccessModal.addEventListener('click', (event) => {
+    if (event.target === materiaDeleteSuccessModal) closeMateriaDeleteSuccessModal();
+  });
+
+  const materiaModal = document.getElementById('materiaModal');
+  const btnFecharMateriaModal = document.getElementById('btnFecharMateriaModal');
+  const btnCancelarMateriaModal = document.getElementById('btnCancelarMateriaModal');
+  const materiaEditForm = document.getElementById('materiaEditForm');
+  const materiaNomeInput = document.getElementById('materiaNomeInput');
+
+  function openMateriaModal(id, nome) {
+    materiaEditForm.action = `/materia/${encodeURIComponent(String(id))}/editar`;
+    materiaNomeInput.value = nome || '';
+    materiaModal.hidden = false;
+    materiaNomeInput.focus();
+    materiaNomeInput.select();
+  }
+
+  function closeMateriaModal() {
+    materiaModal.hidden = true;
+    materiaEditForm.action = '';
+    materiaNomeInput.value = '';
+  }
+
+  document.querySelectorAll('.btn-edit').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const nome = btn.dataset.nome;
+      if (!id) return;
+      openMateriaModal(id, nome);
+    });
+  });
+
+  document.querySelectorAll('.btn-excluir-materia').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      if (!id) return;
+      openMateriaDeleteModal(id);
+    });
+  });
+
+  // Fallback para elementos adicionados dinamicamente.
+  document.addEventListener('click', (event) => {
+    const deleteButton = event.target.closest('.btn-excluir-materia');
+    if (deleteButton && deleteButton.dataset.id) {
+      openMateriaDeleteModal(deleteButton.dataset.id);
+      return;
+    }
+
+    const editButton = event.target.closest('.btn-edit');
+    if (editButton && editButton.dataset.id) {
+      openMateriaModal(editButton.dataset.id, editButton.dataset.nome);
+    }
+  });
+
+  btnFecharMateriaModal.addEventListener('click', closeMateriaModal);
+  btnCancelarMateriaModal.addEventListener('click', closeMateriaModal);
+  btnFecharMateriaDeleteModal.addEventListener('click', closeMateriaDeleteModal);
+  btnCancelarMateriaDeleteModal.addEventListener('click', closeMateriaDeleteModal);
+
+  materiaModal.addEventListener('click', (event) => {
+    if (event.target === materiaModal) closeMateriaModal();
+  });
+
+  materiaDeleteModal.addEventListener('click', (event) => {
+    if (event.target === materiaDeleteModal) closeMateriaDeleteModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      if (!materiaDeleteSuccessModal.hidden) { closeMateriaDeleteSuccessModal(); return; }
+      if (!materiaDeleteModal.hidden) { closeMateriaDeleteModal(); return; }
+      if (!materiaModal.hidden) closeMateriaModal();
+    }
+  });
+</script>
+
+<%- include('../layout_end') %>

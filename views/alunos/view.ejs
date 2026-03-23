@@ -1,0 +1,14 @@
+<%- include('../layout', { title: 'Visualizar Aluno', user: user, body: '' }) %>
+<section class="card">
+  <h2>Aluno</h2>
+  <% if (aluno) { %>
+    <p><strong>ID:</strong> <%= aluno.cod %></p>
+    <p><strong>Nome:</strong> <%= aluno.nome %></p>
+    <p><strong>Email:</strong> <%= aluno.email %></p>
+  <% } else { %>
+    <p>Registro não encontrado.</p>
+  <% } %>
+  <a class="btn" href="/alunos">Voltar</a>
+</section>
+
+<%- include('../layout_end') %>

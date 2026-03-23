@@ -1,0 +1,436 @@
+<%- include('../layout', { title: 'materia_turma', user: user, body: '' }) %>
+<%
+  const turmaSelecionadaValor = (typeof turmaSelecionada !== 'undefined' && turmaSelecionada !== null)
+    ? String(turmaSelecionada)
+    : null;
+%>
+<style>
+  .materia-turma-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    width: 100%;
+  }
+
+  .materia-turma-info-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .materia-turma-info-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid #e7d07a;
+    background: rgba(255, 236, 140, 0.45);
+    cursor: help;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .materia-turma-info-popover {
+    position: absolute;
+    top: 40px;
+    right: 0;
+    width: min(460px, 82vw);
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #e0b93f;
+    background: rgba(255, 231, 120, 0.82);
+    color: #4a3a00;
+    box-shadow: 0 12px 26px rgba(85, 65, 0, 0.2);
+    z-index: 40;
+    text-align: left;
+  }
+
+  .materia-turma-info-popover[hidden] {
+    display: none;
+  }
+
+  .materia-turma-filtros {
+    margin-top: 12px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(200px, 320px));
+    gap: 10px;
+    align-items: end;
+  }
+
+  .materia-turma-filtros label {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .materia-turma-filtros select {
+    font-size: 1rem;
+    line-height: 1.4;
+    min-height: 42px;
+    padding: 10px 12px;
+  }
+
+  .materia-turma-form select {
+    font-size: 1rem;
+  }
+
+  @media (max-width: 900px) {
+    .materia-turma-filtros {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+<section>
+  <h2>materia_turma</h2>
+  <div class="materia-turma-header-row">
+    <button id="btnNovoMateriaTurma" class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Novo</button>
+    <div class="materia-turma-info-wrap">
+      <button id="btnInfoOrdemMateriaTurma" class="materia-turma-info-btn" type="button" aria-label="Informação sobre campo ordem">ℹ️</button>
+      <div id="popoverInfoOrdemMateriaTurma" class="materia-turma-info-popover" role="dialog" aria-modal="false" hidden>
+        O Campo <b>Ordem</b> serve para o sistema identificar a prioridade na hora de gerar o quadro de horários automaticamente.
+      </div>
+    </div>
+  </div>
+
+  <div class="materia-turma-filtros">
+    <label>
+      Ano:
+      <select id="selectAnoMateriaTurma">
+        <option value="">Selecione...</option>
+        <% (anos || []).forEach(a => { %>
+          <option value="<%= a %>" <%= Number(anoSelecionado) === Number(a) ? 'selected' : '' %>><%= a %></option>
+        <% }) %>
+      </select>
+    </label>
+
+    <label>
+      Turma:
+      <select id="selectTurmaMateriaTurma">
+        <option value="">Selecione...</option>
+        <% (turmas || []).forEach(t => { %>
+          <option value="<%= t['cd_turma'] %>" <%= turmaSelecionadaValor === String(t['cd_turma']) ? 'selected' : '' %>><%= t['descricao'] %></option>
+        <% }) %>
+      </select>
+    </label>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Turma</th><th>Ano</th><th>Matéria</th><th>Qtde de aulas</th><th>ordem</th><th>Ações</th></tr></thead>
+      <tbody>
+        <% materia_turma.forEach(r => { %>
+          <tr>
+            <td><%= r['nome_turma'] || '-' %></td>
+            <td><%= r['ano'] %></td>
+            <td><%= r['nome_materia'] || '-' %></td>
+            <td><%= r['qtd_aula'] %></td>
+            <td><%= r['ordem'] %></td>
+            <td>
+              <div class="action-group">
+                <button
+                  class="btn action-btn btn-editar-materia-turma"
+                  type="button"
+                  data-id="<%= r['cod'] %>"
+                  data-cd-turma="<%= r['cd_turma'] %>"
+                  data-ano="<%= r['ano'] %>"
+                  data-cod-materia="<%= r['cod_materia'] %>"
+                  data-qtd-aula="<%= r['qtd_aula'] %>"
+                  data-ordem="<%= r['ordem'] %>">
+                  <i class="fa-solid fa-pen-to-square"></i> Editar
+                </button>
+                <button class="btn danger action-btn btn-excluir-materia-turma" type="button" data-id="<%= r['cod'] %>"><i class="fa-solid fa-trash"></i> Excluir</button>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div id="materiaTurmaFormModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="materiaTurmaFormModalTitle" hidden>
+  <div class="modal-card" style="max-width:540px;">
+    <button id="btnFecharMateriaTurmaFormModal" class="modal-close" type="button" aria-label="Fechar cadastro">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="materiaTurmaFormModalTitle">Novo registro</h3>
+    <form id="materiaTurmaForm" class="materia-turma-form" style="margin-top:12px;">
+      <input id="inputMateriaTurmaCod" type="hidden" name="cod" value="" />
+
+      <label for="inputMateriaTurmaCdTurma">Turma
+        <select id="inputMateriaTurmaCdTurma" name="cd_turma" required>
+          <option value="">Selecione...</option>
+          <% (turmas || []).forEach(t => { %>
+            <option value="<%= t['cd_turma'] %>"><%= t['descricao'] %></option>
+          <% }) %>
+        </select>
+      </label>
+
+      <label for="inputMateriaTurmaAno">Ano
+        <input id="inputMateriaTurmaAno" name="ano" type="number" required />
+      </label>
+
+      <label for="inputMateriaTurmaCodMateria">Matéria
+        <select id="inputMateriaTurmaCodMateria" name="cod_materia" required>
+          <option value="">Selecione...</option>
+          <% (materias || []).forEach(m => { %>
+            <option value="<%= m['cd_materia'] %>"><%= m['dsc_materia'] %></option>
+          <% }) %>
+        </select>
+      </label>
+
+      <label for="inputMateriaTurmaQtdAula">qtd_aula
+        <input id="inputMateriaTurmaQtdAula" name="qtd_aula" type="number" required />
+      </label>
+
+      <label for="inputMateriaTurmaOrdem">ordem
+        <input id="inputMateriaTurmaOrdem" name="ordem" type="number" required />
+      </label>
+
+      <div class="action-group" style="margin-top:14px;">
+        <button class="btn primary action-btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        <button id="btnCancelarMateriaTurmaFormModal" class="btn action-btn" type="button">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="materiaTurmaResultModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="materiaTurmaResultModalTitle" hidden>
+  <div class="modal-card" style="max-width:420px; text-align:center;">
+    <button id="btnFecharMateriaTurmaResultModal" class="modal-close" type="button" aria-label="Fechar resultado">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="materiaTurmaResultModalTitle"></h3>
+    <p id="materiaTurmaResultModalMessage"></p>
+    <div style="margin-top:14px;">
+      <button id="btnOkMateriaTurmaResultModal" class="btn primary" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="materiaTurmaDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="materiaTurmaDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharMateriaTurmaDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="materiaTurmaDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir este registro?</p>
+    <form id="materiaTurmaDeleteForm" method="post" action="/materia_turma/0/excluir" class="action-group" style="margin-top:14px;">
+      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarMateriaTurmaDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  let materiaTurmaFormMode = 'novo';
+  let materiaTurmaEditId = null;
+
+  const btnNovoMateriaTurma = document.getElementById('btnNovoMateriaTurma');
+  const btnInfoOrdemMateriaTurma = document.getElementById('btnInfoOrdemMateriaTurma');
+  const popoverInfoOrdemMateriaTurma = document.getElementById('popoverInfoOrdemMateriaTurma');
+  const selectAnoMateriaTurma = document.getElementById('selectAnoMateriaTurma');
+  const selectTurmaMateriaTurma = document.getElementById('selectTurmaMateriaTurma');
+
+  const materiaTurmaFormModal = document.getElementById('materiaTurmaFormModal');
+  const materiaTurmaFormModalTitle = document.getElementById('materiaTurmaFormModalTitle');
+  const materiaTurmaForm = document.getElementById('materiaTurmaForm');
+  const btnFecharMateriaTurmaFormModal = document.getElementById('btnFecharMateriaTurmaFormModal');
+  const btnCancelarMateriaTurmaFormModal = document.getElementById('btnCancelarMateriaTurmaFormModal');
+
+  const inputMateriaTurmaCod = document.getElementById('inputMateriaTurmaCod');
+  const inputMateriaTurmaCdTurma = document.getElementById('inputMateriaTurmaCdTurma');
+  const inputMateriaTurmaAno = document.getElementById('inputMateriaTurmaAno');
+  const inputMateriaTurmaCodMateria = document.getElementById('inputMateriaTurmaCodMateria');
+  const inputMateriaTurmaQtdAula = document.getElementById('inputMateriaTurmaQtdAula');
+  const inputMateriaTurmaOrdem = document.getElementById('inputMateriaTurmaOrdem');
+
+  const materiaTurmaResultModal = document.getElementById('materiaTurmaResultModal');
+  const materiaTurmaResultModalTitle = document.getElementById('materiaTurmaResultModalTitle');
+  const materiaTurmaResultModalMessage = document.getElementById('materiaTurmaResultModalMessage');
+  const btnFecharMateriaTurmaResultModal = document.getElementById('btnFecharMateriaTurmaResultModal');
+  const btnOkMateriaTurmaResultModal = document.getElementById('btnOkMateriaTurmaResultModal');
+
+  const materiaTurmaDeleteModal = document.getElementById('materiaTurmaDeleteModal');
+  const materiaTurmaDeleteForm = document.getElementById('materiaTurmaDeleteForm');
+  const btnFecharMateriaTurmaDeleteModal = document.getElementById('btnFecharMateriaTurmaDeleteModal');
+  const btnCancelarMateriaTurmaDeleteModal = document.getElementById('btnCancelarMateriaTurmaDeleteModal');
+
+  function aplicarFiltroAnoMateriaTurma() {
+    const ano = selectAnoMateriaTurma.value;
+    const cdTurma = selectTurmaMateriaTurma.value;
+    let url = '/materia_turma';
+    const params = new URLSearchParams();
+    if (ano) params.set('ano', ano);
+    if (cdTurma) params.set('cd_turma', cdTurma);
+    const queryString = params.toString();
+    if (queryString) {
+      url += `?${queryString}`;
+    }
+    window.location.href = url;
+  }
+
+  function openMateriaTurmaFormModalNovo() {
+    materiaTurmaFormMode = 'novo';
+    materiaTurmaEditId = null;
+    materiaTurmaFormModalTitle.innerText = 'Novo registro';
+    materiaTurmaForm.reset();
+    inputMateriaTurmaCod.value = '';
+    materiaTurmaFormModal.hidden = false;
+    inputMateriaTurmaCdTurma.focus();
+  }
+
+  function openMateriaTurmaFormModalEditar(btn) {
+    materiaTurmaFormMode = 'editar';
+    materiaTurmaEditId = btn.dataset.id;
+    materiaTurmaFormModalTitle.innerText = 'Editar registro';
+
+    inputMateriaTurmaCod.value = btn.dataset.id || '';
+    inputMateriaTurmaCdTurma.value = String(btn.dataset.cdTurma || '');
+    inputMateriaTurmaAno.value = btn.dataset.ano || '';
+    inputMateriaTurmaCodMateria.value = String(btn.dataset.codMateria || '');
+    inputMateriaTurmaQtdAula.value = btn.dataset.qtdAula || '';
+    inputMateriaTurmaOrdem.value = btn.dataset.ordem || '';
+
+    materiaTurmaFormModal.hidden = false;
+    inputMateriaTurmaCdTurma.focus();
+  }
+
+  function closeMateriaTurmaFormModal() {
+    materiaTurmaFormModal.hidden = true;
+    materiaTurmaForm.reset();
+    materiaTurmaFormMode = 'novo';
+    materiaTurmaEditId = null;
+  }
+
+  function openMateriaTurmaResultModal(success, message) {
+    if (success) {
+      materiaTurmaResultModalTitle.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--success, #22c55e);"></i> Sucesso';
+    } else {
+      materiaTurmaResultModalTitle.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:var(--danger, #d84545);"></i> Erro';
+    }
+    materiaTurmaResultModalMessage.innerText = message;
+    materiaTurmaResultModal.hidden = false;
+  }
+
+  function closeMateriaTurmaResultModal() {
+    materiaTurmaResultModal.hidden = true;
+    window.location.reload();
+  }
+
+  function openMateriaTurmaDeleteModal(id) {
+    materiaTurmaDeleteForm.action = `/materia_turma/${id}/excluir`;
+    materiaTurmaDeleteModal.hidden = false;
+  }
+
+  function closeMateriaTurmaDeleteModal() {
+    materiaTurmaDeleteModal.hidden = true;
+  }
+
+  materiaTurmaForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const formData = new FormData(materiaTurmaForm);
+    const body = new URLSearchParams(formData);
+
+    const url = materiaTurmaFormMode === 'editar' && materiaTurmaEditId
+      ? `/materia_turma/${materiaTurmaEditId}/editar`
+      : '/materia_turma/novo';
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        closeMateriaTurmaFormModal();
+        openMateriaTurmaResultModal(true, data.message || 'Operação realizada com sucesso.');
+      } else {
+        openMateriaTurmaResultModal(false, data.message || 'Falha ao salvar registro.');
+      }
+    } catch (error) {
+      openMateriaTurmaResultModal(false, 'Erro ao salvar registro.');
+    }
+  });
+
+  materiaTurmaDeleteForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    try {
+      const res = await fetch(materiaTurmaDeleteForm.action, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json();
+
+      closeMateriaTurmaDeleteModal();
+      if (res.ok && data.success) {
+        openMateriaTurmaResultModal(true, data.message || 'Registro excluído com sucesso.');
+      } else {
+        openMateriaTurmaResultModal(false, data.message || 'Falha ao excluir registro.');
+      }
+    } catch (error) {
+      closeMateriaTurmaDeleteModal();
+      openMateriaTurmaResultModal(false, 'Erro ao excluir registro.');
+    }
+  });
+
+  document.addEventListener('click', (event) => {
+    const btnEditar = event.target.closest('.btn-editar-materia-turma');
+    if (btnEditar) {
+      openMateriaTurmaFormModalEditar(btnEditar);
+      return;
+    }
+
+    const btn = event.target.closest('.btn-excluir-materia-turma');
+    if (btn && btn.dataset.id) openMateriaTurmaDeleteModal(btn.dataset.id);
+  });
+
+  btnNovoMateriaTurma.addEventListener('click', openMateriaTurmaFormModalNovo);
+
+  btnFecharMateriaTurmaFormModal.addEventListener('click', closeMateriaTurmaFormModal);
+  btnCancelarMateriaTurmaFormModal.addEventListener('click', closeMateriaTurmaFormModal);
+
+  btnFecharMateriaTurmaResultModal.addEventListener('click', closeMateriaTurmaResultModal);
+  btnOkMateriaTurmaResultModal.addEventListener('click', closeMateriaTurmaResultModal);
+
+  btnFecharMateriaTurmaDeleteModal.addEventListener('click', closeMateriaTurmaDeleteModal);
+  btnCancelarMateriaTurmaDeleteModal.addEventListener('click', closeMateriaTurmaDeleteModal);
+
+  btnInfoOrdemMateriaTurma.addEventListener('mouseenter', () => {
+    popoverInfoOrdemMateriaTurma.hidden = false;
+  });
+
+  btnInfoOrdemMateriaTurma.addEventListener('mouseleave', () => {
+    popoverInfoOrdemMateriaTurma.hidden = true;
+  });
+
+  selectAnoMateriaTurma.addEventListener('change', aplicarFiltroAnoMateriaTurma);
+  selectTurmaMateriaTurma.addEventListener('change', aplicarFiltroAnoMateriaTurma);
+
+  materiaTurmaFormModal.addEventListener('click', (event) => {
+    if (event.target === materiaTurmaFormModal) closeMateriaTurmaFormModal();
+  });
+
+  materiaTurmaResultModal.addEventListener('click', (event) => {
+    if (event.target === materiaTurmaResultModal) closeMateriaTurmaResultModal();
+  });
+
+  materiaTurmaDeleteModal.addEventListener('click', (event) => {
+    if (event.target === materiaTurmaDeleteModal) closeMateriaTurmaDeleteModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !materiaTurmaFormModal.hidden) closeMateriaTurmaFormModal();
+    if (event.key === 'Escape' && !materiaTurmaResultModal.hidden) closeMateriaTurmaResultModal();
+    if (event.key === 'Escape' && !materiaTurmaDeleteModal.hidden) closeMateriaTurmaDeleteModal();
+  });
+</script>
+
+<%- include('../layout_end') %>

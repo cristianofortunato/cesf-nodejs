@@ -1,0 +1,176 @@
+<%- include('../layout', { title: 'turma', user: user, body: '' }) %>
+<section>
+  <h2>turma</h2>
+  <button id="btnNovaTurma" class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Novo</button>
+  <div class="table-wrap">
+    <table class="table">
+    <thead><tr><th>numero</th><th>serie</th><th>curso</th><th>turno</th><th>Ações</th></tr></thead>
+    <tbody>
+      <% turma.forEach(r => { %>
+        <tr>
+          <td><%= r['numero'] %></td>
+          <td><%= r['serie'] %></td>
+          <td><%= r['curso'] %></td>
+          <td><%= r['turno'] %></td>
+          <td>
+            <div class="action-group">
+              <button
+                class="btn action-btn btn-editar-turma"
+                type="button"
+                data-id="<%= r['cd_turma'] %>"
+              >
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button class="btn danger action-btn btn-excluir-turma" type="button" data-id="<%= r['cd_turma'] %>">
+                <i class="fa-solid fa-trash"></i> Excluir
+              </button>
+            </div>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+    </table>
+  </div>
+</section>
+
+<div id="turmaFormModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="turmaFormModalTitle" hidden>
+  <div class="modal-card">
+    <button id="btnFecharTurmaFormModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="turmaFormModalTitle">Nova turma</h3>
+    <div class="modal-content">
+      <form id="turmaModalForm" method="post" action="/turma/novo">
+        <label>
+          numero
+          <input id="turmaNumero" name="numero" required />
+        </label>
+        <label>
+          serie
+          <input id="turmaSerie" name="serie" required />
+        </label>
+        <label>
+          curso
+          <input id="turmaCurso" name="curso" required />
+        </label>
+        <label>
+          turno
+          <input id="turmaTurno" name="turno" required />
+        </label>
+        <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        <button id="btnCancelarTurmaFormModal" class="btn" type="button">Cancelar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="turmaDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="turmaDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharTurmaDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="turmaDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir esta turma?</p>
+    <form id="turmaDeleteForm" method="post" action="/turma/0/excluir" class="action-group" style="margin-top:14px;">
+      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarTurmaDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const turmaFormModal = document.getElementById('turmaFormModal');
+  const turmaDeleteModal = document.getElementById('turmaDeleteModal');
+  const turmaFormModalTitle = document.getElementById('turmaFormModalTitle');
+  const turmaModalForm = document.getElementById('turmaModalForm');
+  const turmaDeleteForm = document.getElementById('turmaDeleteForm');
+  const turmaNumero = document.getElementById('turmaNumero');
+  const turmaSerie = document.getElementById('turmaSerie');
+  const turmaCurso = document.getElementById('turmaCurso');
+  const turmaTurno = document.getElementById('turmaTurno');
+  const btnNovaTurma = document.getElementById('btnNovaTurma');
+  const btnFecharTurmaFormModal = document.getElementById('btnFecharTurmaFormModal');
+  const btnCancelarTurmaFormModal = document.getElementById('btnCancelarTurmaFormModal');
+  const btnFecharTurmaDeleteModal = document.getElementById('btnFecharTurmaDeleteModal');
+  const btnCancelarTurmaDeleteModal = document.getElementById('btnCancelarTurmaDeleteModal');
+
+  function openTurmaFormModal(mode, turmaData = null) {
+    if (mode === 'edit' && turmaData) {
+      turmaFormModalTitle.textContent = 'Editar turma';
+      turmaModalForm.action = `/turma/${turmaData.id}/editar`;
+      turmaNumero.value = turmaData.numero || '';
+      turmaSerie.value = turmaData.serie || '';
+      turmaCurso.value = turmaData.curso || '';
+      turmaTurno.value = turmaData.turno || '';
+    } else {
+      turmaFormModalTitle.textContent = 'Nova turma';
+      turmaModalForm.action = '/turma/novo';
+      turmaModalForm.reset();
+    }
+
+    turmaFormModal.hidden = false;
+  }
+
+  function closeTurmaFormModal() {
+    turmaFormModal.hidden = true;
+  }
+
+  function openTurmaDeleteModal(id) {
+    turmaDeleteForm.action = `/turma/${id}/excluir`;
+    turmaDeleteModal.hidden = false;
+  }
+
+  function closeTurmaDeleteModal() {
+    turmaDeleteModal.hidden = true;
+  }
+
+  btnNovaTurma.addEventListener('click', () => openTurmaFormModal('create'));
+
+  document.addEventListener('click', (event) => {
+    const editButton = event.target.closest('.btn-editar-turma');
+    if (editButton) {
+      const row = editButton.closest('tr');
+      if (!row) return;
+
+      const cells = row.querySelectorAll('td');
+      openTurmaFormModal('edit', {
+        id: editButton.dataset.id,
+        numero: cells[0] ? cells[0].textContent.trim() : '',
+        serie: cells[1] ? cells[1].textContent.trim() : '',
+        curso: cells[2] ? cells[2].textContent.trim() : '',
+        turno: cells[3] ? cells[3].textContent.trim() : ''
+      });
+      return;
+    }
+
+    const deleteButton = event.target.closest('.btn-excluir-turma');
+    if (deleteButton) {
+      if (!deleteButton.dataset.id) return;
+      openTurmaDeleteModal(deleteButton.dataset.id);
+    }
+  });
+
+  btnFecharTurmaFormModal.addEventListener('click', closeTurmaFormModal);
+  btnCancelarTurmaFormModal.addEventListener('click', closeTurmaFormModal);
+  btnFecharTurmaDeleteModal.addEventListener('click', closeTurmaDeleteModal);
+  btnCancelarTurmaDeleteModal.addEventListener('click', closeTurmaDeleteModal);
+
+  turmaFormModal.addEventListener('click', (event) => {
+    if (event.target === turmaFormModal) closeTurmaFormModal();
+  });
+
+  turmaDeleteModal.addEventListener('click', (event) => {
+    if (event.target === turmaDeleteModal) closeTurmaDeleteModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!turmaDeleteModal.hidden) {
+      closeTurmaDeleteModal();
+      return;
+    }
+    if (!turmaFormModal.hidden) closeTurmaFormModal();
+  });
+</script>
+
+<%- include('../layout_end') %>

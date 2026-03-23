@@ -1,0 +1,278 @@
+<%- include('../layout', { title: 'Professores e Funcionários', user: user, body: '' }) %>
+<section>
+  <h2>Professores e Funcionários</h2>
+
+  <div class="search-row">
+    <label for="nomeBusca">Pesquisar por nome</label>
+    <div class="search-controls">
+      <input id="nomeBusca" type="text" placeholder="Digite o nome do professor ou funcionário" autocomplete="off" />
+      <button id="btnBuscar" class="btn" type="button"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button>
+    </div>
+    <small class="muted">A tabela será preenchida somente após a pesquisa.</small>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Foto</th>
+          <th>Nome</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="professoresTableBody"></tbody>
+    </table>
+  </div>
+  <p id="searchStatus" class="muted">Informe um nome para pesquisar.</p>
+</section>
+
+<div id="professorModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+  <div class="modal-card">
+    <button id="btnFecharModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="modalTitulo">Detalhes do Professor</h3>
+    <div id="modalBody" class="modal-content"></div>
+  </div>
+</div>
+
+<div id="fotoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="fotoModalTitulo" hidden>
+  <div class="modal-card modal-photo-card">
+    <button id="btnFecharFotoModal" class="modal-close" type="button" aria-label="Fechar foto">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="fotoModalTitulo">Foto do Professor</h3>
+    <div class="photo-modal-content">
+      <img id="fotoModalImage" class="photo-modal-image" alt="Foto ampliada" />
+    </div>
+  </div>
+</div>
+
+<script>
+  const nomeInput = document.getElementById('nomeBusca');
+  const btnBuscar = document.getElementById('btnBuscar');
+  const professoresTableBody = document.getElementById('professoresTableBody');
+  const searchStatus = document.getElementById('searchStatus');
+  const professorModal = document.getElementById('professorModal');
+  const btnFecharModal = document.getElementById('btnFecharModal');
+  const modalBody = document.getElementById('modalBody');
+  const fotoModal = document.getElementById('fotoModal');
+  const btnFecharFotoModal = document.getElementById('btnFecharFotoModal');
+  const fotoModalImage = document.getElementById('fotoModalImage');
+
+  professorModal.hidden = true;
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function resolvePhotoSrc(raw) {
+    if (!raw) return '';
+    const text = String(raw).trim();
+    if (!text) return '';
+    if (text.startsWith('data:image')) return text;
+    if (text.startsWith('http://') || text.startsWith('https://') || text.startsWith('/')) return text;
+
+    const fileName = text.split('/').pop().split('\\').pop().trim();
+    if (!fileName) return '';
+
+    return new URL(`/media/fotos/${encodeURIComponent(fileName)}`, window.location.origin).toString();
+  }
+
+  function buildFotoCell(professor) {
+    const src = resolvePhotoSrc(professor.foto);
+    if (!src) {
+      return '<div class="avatar-fallback"><i class="fa-solid fa-user"></i></div>';
+    }
+
+    return `
+      <button
+        type="button"
+        class="btn-photo"
+        data-photo-src="${escapeHtml(src)}"
+        data-photo-name="${escapeHtml(professor.nome || 'Professor')}"
+        aria-label="Ampliar foto de ${escapeHtml(professor.nome || 'Professor')}"
+        title="Clique para ampliar"
+      >
+        <img src="${escapeHtml(src)}" alt="Foto de ${escapeHtml(professor.nome || 'Professor')}" class="avatar-thumb" />
+      </button>
+    `;
+  }
+
+  function renderRows(professores) {
+    if (!professores.length) {
+      professoresTableBody.innerHTML = '<tr><td colspan="3" class="muted">Nenhum professor encontrado.</td></tr>';
+      return;
+    }
+
+    professoresTableBody.innerHTML = professores.map((professor) => `
+      <tr>
+        <td>${buildFotoCell(professor)}</td>
+        <td>${escapeHtml(professor.nome || '-')}</td>
+        <td>
+          <div class="action-group">
+            <button class="btn btn-view action-btn" type="button" data-id="${escapeHtml(professor.cod)}"><i class="fa-solid fa-eye"></i> Visualizar</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function formatFieldName(field) {
+    const map = {
+      cod: 'Código',
+      nome: 'Nome',
+      senha: 'Senha',
+      perfildousuario: 'Perfil do Usuário',
+      foto: 'Foto',
+      sexo: 'Sexo',
+      endereco: 'Endereço',
+      bairro: 'Bairro',
+      cidade: 'Cidade',
+      telefone1: 'Telefone 1',
+      telefone2: 'Telefone 2',
+      email: 'E-mail',
+      cep: 'CEP',
+      estado_civil: 'Estado Civil',
+      nacionalidade: 'Nacionalidade',
+      naturalidade: 'Naturalidade',
+      ctps: 'CTPS',
+      ci: 'CI',
+      formacao: 'Formação',
+      grau_instrucao: 'Grau de Instrução',
+      cargo: 'Cargo',
+      saida: 'Saída',
+      admissao: 'Admissão',
+      numero: 'Número',
+      complemento: 'Complemento',
+      raca: 'Raça'
+    };
+
+    return map[field] || field.replaceAll('_', ' ');
+  }
+
+  function renderModal(professor) {
+    const fields = Object.entries(professor || {});
+    if (!fields.length) {
+      modalBody.innerHTML = '<p class="muted">Nenhum dado para exibir.</p>';
+      return;
+    }
+
+    const photoSrc = resolvePhotoSrc(professor.foto);
+    const fotoBlock = photoSrc
+      ? `<div class="modal-photo-wrap"><img src="${escapeHtml(photoSrc)}" alt="Foto de ${escapeHtml(professor.nome || 'Professor')}" class="modal-photo" /></div>`
+      : '';
+
+    const dataItems = fields
+      .filter(([key]) => key !== 'foto')
+      .map(([key, value]) => {
+        let display = value === null || value === undefined || value === '' ? '-' : String(value);
+        if (key === 'senha' && display !== '-') {
+          display = '********';
+        }
+        return `<div class="modal-item"><strong>${escapeHtml(formatFieldName(key))}:</strong><span>${escapeHtml(display)}</span></div>`;
+      })
+      .join('');
+
+    modalBody.innerHTML = `${fotoBlock}<div class="modal-grid">${dataItems}</div>`;
+  }
+
+  async function abrirModal(id) {
+    modalBody.innerHTML = '<p class="muted">Carregando dados...</p>';
+    professorModal.hidden = false;
+
+    try {
+      const response = await fetch(`/professores/${id}/detalhes`);
+      if (!response.ok) throw new Error('Falha ao carregar dados do professor.');
+      const professor = await response.json();
+      renderModal(professor);
+    } catch (err) {
+      modalBody.innerHTML = `<p class="error">${escapeHtml(err.message)}</p>`;
+    }
+  }
+
+  function fecharModal() {
+    professorModal.hidden = true;
+  }
+
+  function abrirFotoModal(src, nome) {
+    fotoModalImage.src = src;
+    fotoModalImage.alt = `Foto ampliada de ${nome || 'Professor'}`;
+    fotoModal.hidden = false;
+  }
+
+  function fecharFotoModal() {
+    fotoModal.hidden = true;
+    fotoModalImage.removeAttribute('src');
+  }
+
+  async function buscarProfessores() {
+    const nome = nomeInput.value.trim();
+    if (!nome) {
+      professoresTableBody.innerHTML = '';
+      searchStatus.textContent = 'Informe um nome para pesquisar.';
+      return;
+    }
+
+    searchStatus.textContent = 'Buscando...';
+    try {
+      const response = await fetch(`/professores/buscar?nome=${encodeURIComponent(nome)}`);
+      if (!response.ok) throw new Error('Erro ao consultar professores.');
+      const professores = await response.json();
+      renderRows(Array.isArray(professores) ? professores : []);
+      searchStatus.textContent = `${Array.isArray(professores) ? professores.length : 0} professor(es) encontrado(s).`;
+    } catch (err) {
+      professoresTableBody.innerHTML = '';
+      searchStatus.textContent = err.message;
+    }
+  }
+
+  btnBuscar.addEventListener('click', buscarProfessores);
+  nomeInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      buscarProfessores();
+    }
+  });
+
+  professoresTableBody.addEventListener('click', (event) => {
+    const photoButton = event.target.closest('.btn-photo');
+    if (photoButton) {
+      const src = photoButton.dataset.photoSrc;
+      const nome = photoButton.dataset.photoName;
+      if (src) abrirFotoModal(src, nome);
+      return;
+    }
+
+    const button = event.target.closest('.btn-view');
+    if (!button) return;
+    const professorId = button.dataset.id;
+    if (!professorId) return;
+    abrirModal(professorId);
+  });
+
+  btnFecharModal.addEventListener('click', fecharModal);
+  btnFecharFotoModal.addEventListener('click', fecharFotoModal);
+  professorModal.addEventListener('click', (event) => {
+    if (event.target === professorModal) fecharModal();
+  });
+  fotoModal.addEventListener('click', (event) => {
+    if (event.target === fotoModal) fecharFotoModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!fotoModal.hidden) {
+      fecharFotoModal();
+      return;
+    }
+    if (!professorModal.hidden) fecharModal();
+  });
+</script>
+
+<%- include('../layout_end') %>
+

@@ -1,0 +1,13 @@
+<%- include('../layout', { title: 'Visualizar conf_boletim', user: user, body: '' }) %>
+<section class="card">
+  <h2>conf_boletim</h2>
+  <% if (item) { %>
+    <p><strong>ano:</strong> <%= item['ano'] %></p>
+    <p><strong>Descrição:</strong> <%= item['descricao_bimestre'] || '-' %></p>
+  <% } else { %>
+    <p>Registro não encontrado.</p>
+  <% } %>
+  <a class="btn" href="/conf_boletim">Voltar</a>
+</section>
+
+<%- include('../layout_end') %>

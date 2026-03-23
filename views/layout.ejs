@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title><%= title || 'Sistema' %></title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="" crossorigin="anonymous" />
+</head>
+<body class="<%= user ? 'app-body' : 'auth-body' %>">
+  <% if (user) { %>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <a href="/" class="brand-wrap">
+          <span class="brand-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+          <span class="brand-text">CESF</span>
+        </a>
+
+        <nav class="sidebar-nav">
+          <a href="/" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
+          <a href="/alunos" class="nav-link"><i class="fa-solid fa-user-graduate"></i><span>Alunos</span></a>
+          <a href="/professores" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Professores e Funcionários</span></a>
+          <a href="/materia" class="nav-link"><i class="fa-solid fa-book"></i><span>Matérias</span></a>
+          <a href="/turma" class="nav-link"><i class="fa-solid fa-people-group"></i><span>Turmas</span></a>
+          <a href="/turma_materia_professor" class="nav-link"><i class="fa-solid fa-link"></i><span>Turma-Matéria-Professor</span></a>
+          <a href="/turma_ano" class="nav-link"><i class="fa-solid fa-calendar-days"></i><span>Turmas por Ano</span></a>
+          <a href="/nota" class="nav-link"><i class="fa-solid fa-square-poll-vertical"></i><span>Notas</span></a>
+          <a href="/nota_periodo" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Nota por Período</span></a>
+          <a href="/impressao_boletim" class="nav-link"><i class="fa-solid fa-print"></i><span>Impressão de Boletim</span></a>
+          <a href="/historico_escolar" class="nav-link"><i class="fa-solid fa-file-lines"></i><span>Histórico Escolar</span></a>
+          <a href="/provas" class="nav-link"><i class="fa-solid fa-file-pen"></i><span>Provas</span></a>
+          <a href="/Bimestre" class="nav-link"><i class="fa-solid fa-hourglass-half"></i><span>Bimestres</span></a>
+          <a href="/conf_boletim" class="nav-link"><i class="fa-solid fa-sliders"></i><span>Config. Boletim</span></a>
+          <a href="/materia_turma" class="nav-link"><i class="fa-solid fa-sitemap"></i><span>Matéria-Turma</span></a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <form action="/logout" method="post">
+            <button class="btn btn-logout" type="submit"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
+          </form>
+        </div>
+      </aside>
+
+      <div class="content-shell">
+        <header class="topbar">
+          <button class="menu-toggle" type="button" onclick="document.body.classList.toggle('sidebar-open')">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="topbar-title">
+            <h1><%= title || 'Dashboard' %></h1>
+            <p>Painel administrativo escolar</p>
+          </div>
+          <div class="topbar-user">
+            <% 
+              const rawPhoto = user && user.foto ? String(user.foto).trim() : '';
+              let photoSrc = '';
+              if (rawPhoto) {
+                if (rawPhoto.startsWith('data:image') || rawPhoto.startsWith('http://') || rawPhoto.startsWith('https://') || rawPhoto.startsWith('/')) {
+                  photoSrc = rawPhoto;
+                } else {
+                  const fileName = rawPhoto.split('/').pop().split('\\').pop().trim();
+                  if (fileName) photoSrc = '/media/fotos/' + encodeURIComponent(fileName);
+                }
+              }
+            %>
+            <div class="avatar-wrap">
+              <% if (photoSrc) { %>
+                <img
+                  src="<%= photoSrc %>"
+                  alt="Foto de <%= user.username %>"
+                  class="avatar avatar-image"
+                  onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"
+                />
+                <span class="avatar avatar-fallback-icon" style="display:none;"><i class="fa-solid fa-user"></i></span>
+              <% } else { %>
+                <span class="avatar avatar-fallback-icon"><i class="fa-solid fa-user"></i></span>
+              <% } %>
+            </div>
+            <div>
+              <strong><%= user.username %></strong>
+              <small>Usuário autenticado</small>
+            </div>
+          </div>
+        </header>
+
+        <main class="content-area">
+  <% } else { %>
+    <main class="auth-main">
+  <% } %>

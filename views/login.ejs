@@ -1,0 +1,14 @@
+<%- include('layout', { title: 'Login', user: null, body: '' }) %>
+<section class="card">
+  <h2>Login</h2>
+  <% if (error) { %>
+    <div class="error"><%= error %></div>
+  <% } %>
+  <form method="post" action="/login">
+    <label>Usuário<input name="username" required /></label>
+    <label>Senha<input name="password" type="password" required /></label>
+    <button class="btn primary" type="submit"><i class="fa-solid fa-right-to-bracket"></i> Entrar</button>
+  </form>
+</section>
+
+<%- include('layout_end') %>

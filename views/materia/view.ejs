@@ -1,0 +1,13 @@
+<%- include('../layout', { title: 'Visualizar materia', user: user, body: '' }) %>
+<section class="card">
+  <h2>materia</h2>
+  <% if (item) { %>
+    <p><strong>cd_materia:</strong> <%= item['cd_materia'] %></p>
+    <p><strong>dsc_materia:</strong> <%= item['dsc_materia'] %></p>
+  <% } else { %>
+    <p>Registro não encontrado.</p>
+  <% } %>
+  <a class="btn" href="/materia">Voltar</a>
+</section>
+
+<%- include('../layout_end') %>

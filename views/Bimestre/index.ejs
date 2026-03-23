@@ -1,0 +1,370 @@
+<%- include('../layout', { title: 'Bimestre', user: user, body: '' }) %>
+<style>
+  .bimestre-modal-form label {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .bimestre-modal-form input,
+  .bimestre-modal-form select {
+    font-size: 1rem;
+    line-height: 1.4;
+    min-height: 46px;
+    padding: 12px 14px;
+  }
+
+  .bimestre-modal-form input[readonly] {
+    background: #f3f6ff;
+    color: #33416a;
+  }
+
+  .bimestre-modal-form .action-btn {
+    font-size: 1rem;
+  }
+</style>
+<section>
+  <h2>Bimestre</h2>
+  <button id="btnAbrirBimestreNovoModal" class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Novo</button>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>descricao</th><th>ordem</th><th>final</th><th>Ações</th></tr></thead>
+      <tbody>
+        <% bimestre.forEach(r => { %>
+          <tr>
+            <td><%= r['descricao'] %></td>
+            <td><%= r['ordem'] %></td>
+            <td>
+              <% const isFinal = Number(r['flg_final']) === 1; %>
+              <% if (isFinal) { %>
+                <span title="Marcado" aria-label="Marcado">✅</span>
+              <% } else { %>
+                <span aria-hidden="true"></span>
+              <% } %>
+            </td>
+            <td>
+              <div class="action-group">
+                <button
+                  class="btn action-btn btn-editar-bimestre"
+                  type="button"
+                  data-id="<%= r['cod'] %>"
+                  data-descricao="<%= r['descricao'] || '' %>"
+                  data-flg-final="<%= r['flg_final'] == null ? '' : r['flg_final'] %>"
+                  data-ordem="<%= r['ordem'] == null ? '' : r['ordem'] %>"
+                ><i class="fa-solid fa-pen-to-square"></i> Editar</button>
+                <button class="btn danger action-btn btn-excluir-bimestre" type="button" data-id="<%= r['cod'] %>"><i class="fa-solid fa-trash"></i> Excluir</button>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div id="bimestreNovoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="bimestreNovoModalTitle" hidden>
+  <div class="modal-card" style="max-width:760px;">
+    <button id="btnFecharBimestreNovoModal" class="modal-close" type="button" aria-label="Fechar cadastro de bimestre">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="bimestreNovoModalTitle">Novo bimestre</h3>
+    <div class="modal-content">
+      <div id="bimestreNovoError" class="error" hidden></div>
+      <form id="bimestreNovoForm" class="bimestre-modal-form" method="post" action="/Bimestre/novo" novalidate>
+        <label>Código
+          <input id="novoBimestreCod" name="cod" type="number" min="1" required />
+        </label>
+        <label>Descrição
+          <input id="novoBimestreDescricao" name="descricao" required />
+        </label>
+        <label>Flag final
+          <select id="novoBimestreFlgFinal" name="flg_final" required>
+            <option value="0">Não</option>
+            <option value="1">Sim</option>
+          </select>
+        </label>
+        <label>Ordem
+          <input id="novoBimestreOrdem" name="ordem" type="number" min="1" required />
+        </label>
+        <div class="action-group" style="margin-top:14px;">
+          <button class="btn primary action-btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+          <button id="btnCancelarBimestreNovoModal" class="btn action-btn" type="button">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="bimestreDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="bimestreDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharBimestreDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="bimestreDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir este registro?</p>
+    <form id="bimestreDeleteForm" method="post" action="/Bimestre/0/excluir" class="action-group" style="margin-top:14px;">
+      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarBimestreDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<div id="bimestreEditarModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="bimestreEditarModalTitle" hidden>
+  <div class="modal-card" style="max-width:760px;">
+    <button id="btnFecharBimestreEditarModal" class="modal-close" type="button" aria-label="Fechar edição de bimestre">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="bimestreEditarModalTitle">Editar bimestre</h3>
+    <div class="modal-content">
+      <div id="bimestreEditarError" class="error" hidden></div>
+      <form id="bimestreEditarForm" class="bimestre-modal-form" method="post" action="/Bimestre/0/editar" novalidate>
+        <label>Código
+          <input id="editarBimestreCod" type="number" readonly />
+        </label>
+        <label>Descrição
+          <input id="editarBimestreDescricao" name="descricao" required />
+        </label>
+        <label>Flag final
+          <select id="editarBimestreFlgFinal" name="flg_final" required>
+            <option value="0">Não</option>
+            <option value="1">Sim</option>
+          </select>
+        </label>
+        <label>Ordem
+          <input id="editarBimestreOrdem" name="ordem" type="number" min="1" required />
+        </label>
+        <div class="action-group" style="margin-top:14px;">
+          <button class="btn primary action-btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+          <button id="btnCancelarBimestreEditarModal" class="btn action-btn" type="button">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  const bimestreNovoModal = document.getElementById('bimestreNovoModal');
+  const bimestreNovoForm = document.getElementById('bimestreNovoForm');
+  const bimestreNovoError = document.getElementById('bimestreNovoError');
+  const novoBimestreCod = document.getElementById('novoBimestreCod');
+  const novoBimestreDescricao = document.getElementById('novoBimestreDescricao');
+  const novoBimestreFlgFinal = document.getElementById('novoBimestreFlgFinal');
+  const novoBimestreOrdem = document.getElementById('novoBimestreOrdem');
+  const btnAbrirBimestreNovoModal = document.getElementById('btnAbrirBimestreNovoModal');
+  const btnFecharBimestreNovoModal = document.getElementById('btnFecharBimestreNovoModal');
+  const btnCancelarBimestreNovoModal = document.getElementById('btnCancelarBimestreNovoModal');
+
+  const bimestreEditarModal = document.getElementById('bimestreEditarModal');
+  const bimestreEditarForm = document.getElementById('bimestreEditarForm');
+  const bimestreEditarError = document.getElementById('bimestreEditarError');
+  const editarBimestreCod = document.getElementById('editarBimestreCod');
+  const editarBimestreDescricao = document.getElementById('editarBimestreDescricao');
+  const editarBimestreFlgFinal = document.getElementById('editarBimestreFlgFinal');
+  const editarBimestreOrdem = document.getElementById('editarBimestreOrdem');
+  const btnFecharBimestreEditarModal = document.getElementById('btnFecharBimestreEditarModal');
+  const btnCancelarBimestreEditarModal = document.getElementById('btnCancelarBimestreEditarModal');
+
+  function setNovoError(message) {
+    bimestreNovoError.textContent = message;
+    bimestreNovoError.hidden = !message;
+  }
+
+  function clearNovoError() {
+    setNovoError('');
+  }
+
+  function setEditarError(message) {
+    bimestreEditarError.textContent = message;
+    bimestreEditarError.hidden = !message;
+  }
+
+  function clearEditarError() {
+    setEditarError('');
+  }
+
+  function openBimestreNovoModal() {
+    clearNovoError();
+    bimestreNovoModal.hidden = false;
+    setTimeout(() => novoBimestreCod.focus(), 0);
+  }
+
+  function closeBimestreNovoModal() {
+    clearNovoError();
+    bimestreNovoModal.hidden = true;
+    bimestreNovoForm.reset();
+  }
+
+  function openBimestreEditarModal(item) {
+    clearEditarError();
+    editarBimestreCod.value = item.id;
+    editarBimestreDescricao.value = item.descricao || '';
+    editarBimestreFlgFinal.value = String(Number(item.flgFinal) === 1 ? 1 : 0);
+    editarBimestreOrdem.value = item.ordem || '';
+    bimestreEditarForm.action = `/Bimestre/${item.id}/editar`;
+    bimestreEditarModal.hidden = false;
+    setTimeout(() => editarBimestreDescricao.focus(), 0);
+  }
+
+  function closeBimestreEditarModal() {
+    clearEditarError();
+    bimestreEditarModal.hidden = true;
+    bimestreEditarForm.reset();
+    bimestreEditarForm.action = '/Bimestre/0/editar';
+  }
+
+  function validarNovoBimestreCampos() {
+    const cod = String(novoBimestreCod.value || '').trim();
+    const descricao = String(novoBimestreDescricao.value || '').trim();
+    const flgFinal = String(novoBimestreFlgFinal.value || '').trim();
+    const ordem = String(novoBimestreOrdem.value || '').trim();
+
+    if (!cod || Number(cod) <= 0) {
+      setNovoError('Informe um código válido maior que zero.');
+      novoBimestreCod.focus();
+      return false;
+    }
+    if (!descricao) {
+      setNovoError('Informe a descrição do bimestre.');
+      novoBimestreDescricao.focus();
+      return false;
+    }
+    if (flgFinal !== '0' && flgFinal !== '1') {
+      setNovoError('Selecione se o bimestre é final ou não.');
+      novoBimestreFlgFinal.focus();
+      return false;
+    }
+    if (!ordem || Number(ordem) <= 0) {
+      setNovoError('Informe uma ordem válida maior que zero.');
+      novoBimestreOrdem.focus();
+      return false;
+    }
+
+    clearNovoError();
+    return true;
+  }
+
+  bimestreNovoForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!validarNovoBimestreCampos()) return;
+
+    const cod = String(novoBimestreCod.value || '').trim();
+    try {
+      const response = await fetch(`/Bimestre/existe/${encodeURIComponent(cod)}`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (!response.ok) {
+        setNovoError('Não foi possível validar o código no momento. Tente novamente.');
+        return;
+      }
+
+      const data = await response.json();
+      if (data && data.exists) {
+        setNovoError('Já existe um bimestre com este código. Informe outro código.');
+        novoBimestreCod.focus();
+        return;
+      }
+
+      clearNovoError();
+      bimestreNovoForm.submit();
+    } catch (err) {
+      setNovoError('Erro ao validar o código. Verifique sua conexão e tente novamente.');
+    }
+  });
+
+  novoBimestreCod.addEventListener('input', clearNovoError);
+  novoBimestreDescricao.addEventListener('input', clearNovoError);
+  novoBimestreOrdem.addEventListener('input', clearNovoError);
+  novoBimestreFlgFinal.addEventListener('change', clearNovoError);
+
+  bimestreEditarForm.addEventListener('submit', (event) => {
+    const descricao = String(editarBimestreDescricao.value || '').trim();
+    const flgFinal = String(editarBimestreFlgFinal.value || '').trim();
+    const ordem = String(editarBimestreOrdem.value || '').trim();
+
+    if (!descricao) {
+      event.preventDefault();
+      setEditarError('Informe a descrição do bimestre.');
+      editarBimestreDescricao.focus();
+      return;
+    }
+    if (flgFinal !== '0' && flgFinal !== '1') {
+      event.preventDefault();
+      setEditarError('Selecione se o bimestre é final ou não.');
+      editarBimestreFlgFinal.focus();
+      return;
+    }
+    if (!ordem || Number(ordem) <= 0) {
+      event.preventDefault();
+      setEditarError('Informe uma ordem válida maior que zero.');
+      editarBimestreOrdem.focus();
+      return;
+    }
+
+    clearEditarError();
+  });
+
+  editarBimestreDescricao.addEventListener('input', clearEditarError);
+  editarBimestreOrdem.addEventListener('input', clearEditarError);
+  editarBimestreFlgFinal.addEventListener('change', clearEditarError);
+
+  btnAbrirBimestreNovoModal.addEventListener('click', openBimestreNovoModal);
+  btnFecharBimestreNovoModal.addEventListener('click', closeBimestreNovoModal);
+  btnCancelarBimestreNovoModal.addEventListener('click', closeBimestreNovoModal);
+
+  btnFecharBimestreEditarModal.addEventListener('click', closeBimestreEditarModal);
+  btnCancelarBimestreEditarModal.addEventListener('click', closeBimestreEditarModal);
+
+  bimestreNovoModal.addEventListener('click', (event) => {
+    if (event.target === bimestreNovoModal) closeBimestreNovoModal();
+  });
+
+  bimestreEditarModal.addEventListener('click', (event) => {
+    if (event.target === bimestreEditarModal) closeBimestreEditarModal();
+  });
+
+  const bimestreDeleteModal = document.getElementById('bimestreDeleteModal');
+  const bimestreDeleteForm = document.getElementById('bimestreDeleteForm');
+  const btnFecharBimestreDeleteModal = document.getElementById('btnFecharBimestreDeleteModal');
+  const btnCancelarBimestreDeleteModal = document.getElementById('btnCancelarBimestreDeleteModal');
+
+  function openBimestreDeleteModal(id) {
+    bimestreDeleteForm.action = `/Bimestre/${id}/excluir`;
+    bimestreDeleteModal.hidden = false;
+  }
+
+  function closeBimestreDeleteModal() {
+    bimestreDeleteModal.hidden = true;
+  }
+
+  document.addEventListener('click', (event) => {
+    const btnEdit = event.target.closest('.btn-editar-bimestre');
+    if (btnEdit) {
+      openBimestreEditarModal({
+        id: btnEdit.dataset.id,
+        descricao: btnEdit.dataset.descricao,
+        flgFinal: btnEdit.dataset.flgFinal,
+        ordem: btnEdit.dataset.ordem
+      });
+      return;
+    }
+
+    const btn = event.target.closest('.btn-excluir-bimestre');
+    if (btn && btn.dataset.id) openBimestreDeleteModal(btn.dataset.id);
+  });
+
+  btnFecharBimestreDeleteModal.addEventListener('click', closeBimestreDeleteModal);
+  btnCancelarBimestreDeleteModal.addEventListener('click', closeBimestreDeleteModal);
+
+  bimestreDeleteModal.addEventListener('click', (event) => {
+    if (event.target === bimestreDeleteModal) closeBimestreDeleteModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !bimestreNovoModal.hidden) closeBimestreNovoModal();
+    if (event.key === 'Escape' && !bimestreEditarModal.hidden) closeBimestreEditarModal();
+    if (event.key === 'Escape' && !bimestreDeleteModal.hidden) closeBimestreDeleteModal();
+  });
+</script>
+
+<%- include('../layout_end') %>

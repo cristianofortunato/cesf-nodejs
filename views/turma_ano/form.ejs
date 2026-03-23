@@ -1,0 +1,15 @@
+<%- include('../layout', { title: item && item['cod'] ? 'Editar turma_ano' : 'Novo turma_ano', user: user, body: '' }) %>
+<section class="card">
+  <h2><%= item && item['cod'] ? 'Editar' : 'Novo' %> turma_ano</h2>
+  <form method="post" action="<%= item && item['cod'] ? '/turma_ano/' + item['cod'] + '/editar' : '/turma_ano/novo' %>">
+    <label>cod<input name="cod" value="<%= item ? item['cod'] : '' %>" /></label>
+    <label>cd_turma<input name="cd_turma" value="<%= item ? item['cd_turma'] : '' %>" /></label>
+    <label>cd_aluno<input name="cd_aluno" value="<%= item ? item['cd_aluno'] : '' %>" /></label>
+    <label>ano<input name="ano" value="<%= item ? item['ano'] : '' %>" /></label>
+    <label>nr_diario<input name="nr_diario" value="<%= item ? item['nr_diario'] : '' %>" /></label>
+    <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+    <a class="btn" href="/turma_ano">Cancelar</a>
+  </form>
+</section>
+
+<%- include('../layout_end') %>

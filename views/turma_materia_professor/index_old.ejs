@@ -1,0 +1,84 @@
+<%- include('../layout', { title: 'Associação de Turma e Matéria por Professor', user: user, body: '' }) %>
+<section>
+ 
+  <a class="btn primary" href="/turma_materia_professor/novo"><i class="fa-solid fa-plus"></i> Novo</a>
+  <label style="margin-top:12px; margin-bottom:12px; max-width:150px;">
+    Ano:
+    <select id="selectAnoTmp">
+      <% anos.forEach(a => { %>
+        <option value="<%= a %>" <%= a == anoSelecionado ? 'selected' : '' %>><%= a %></option>
+      <% }) %>
+    </select>
+  </label>
+  <table class="table">
+    <thead><tr><th>Turma</th><th>Professor</th><th>Ano</th><th>Matéria</th><th>Ações</th></tr></thead>
+    <tbody>
+      <% turma_materia_professor.forEach(r => { %>
+        <tr>
+          <td><%= r['nome_turma'] %></td>
+          <td><%= r['nome_usuario'] %></td>
+          <td><%= r['ano'] %></td>
+          <td><%= r['nome_materia'] %></td>
+          <td>
+            <div class="action-group">
+              <a class="btn action-btn" href="/turma_materia_professor/<%= r['cod'] %>/editar"><i class="fa-solid fa-pen-to-square"></i> Editar</a>
+              <button class="btn danger action-btn btn-excluir-turma-materia-professor" type="button" data-id="<%= r['cod'] %>"><i class="fa-solid fa-trash"></i> Excluir</button>
+            </div>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<div id="tmpDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tmpDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharTmpDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="tmpDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir este registro?</p>
+    <form id="tmpDeleteForm" method="post" action="/turma_materia_professor/0/excluir" class="action-group" style="margin-top:14px;">
+      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarTmpDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.getElementById('selectAnoTmp').addEventListener('change', function () {
+    window.location.href = `/turma_materia_professor?ano=${encodeURIComponent(this.value)}`;
+  });
+
+  const tmpDeleteModal = document.getElementById('tmpDeleteModal');
+  const tmpDeleteForm = document.getElementById('tmpDeleteForm');
+  const btnFecharTmpDeleteModal = document.getElementById('btnFecharTmpDeleteModal');
+  const btnCancelarTmpDeleteModal = document.getElementById('btnCancelarTmpDeleteModal');
+
+  function openTmpDeleteModal(id) {
+    tmpDeleteForm.action = `/turma_materia_professor/${id}/excluir`;
+    tmpDeleteModal.hidden = false;
+  }
+
+  function closeTmpDeleteModal() {
+    tmpDeleteModal.hidden = true;
+  }
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('.btn-excluir-turma-materia-professor');
+    if (btn && btn.dataset.id) openTmpDeleteModal(btn.dataset.id);
+  });
+
+  btnFecharTmpDeleteModal.addEventListener('click', closeTmpDeleteModal);
+  btnCancelarTmpDeleteModal.addEventListener('click', closeTmpDeleteModal);
+
+  tmpDeleteModal.addEventListener('click', (event) => {
+    if (event.target === tmpDeleteModal) closeTmpDeleteModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !tmpDeleteModal.hidden) closeTmpDeleteModal();
+  });
+</script>
+
+<%- include('../layout_end') %>

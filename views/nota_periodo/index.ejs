@@ -1,0 +1,75 @@
+<%- include('../layout', { title: 'nota_periodo', user: user, body: '' }) %>
+<section>
+  <h2>nota_periodo</h2>
+  <a class="btn primary" href="/nota_periodo/novo"><i class="fa-solid fa-plus"></i> Novo</a>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>cd_nota_periodo</th><th>flg_bi</th><th>dt_inicio</th><th>dt_termino</th><th>Ações</th></tr></thead>
+      <tbody>
+        <% nota_periodo.forEach(r => { %>
+          <tr>
+            <td><%= r['cd_nota_periodo'] %></td>
+            <td><%= r['flg_bi'] %></td>
+            <td><%= r['dt_inicio'] %></td>
+            <td><%= r['dt_termino'] %></td>
+            <td>
+              <div class="action-group">
+                <a class="btn action-btn" href="/nota_periodo/<%= r['cd_nota_periodo'] %>"><i class="fa-solid fa-eye"></i> Visualizar</a>
+                <a class="btn action-btn" href="/nota_periodo/<%= r['cd_nota_periodo'] %>/editar"><i class="fa-solid fa-pen-to-square"></i> Editar</a>
+                <button class="btn danger action-btn btn-excluir-nota-periodo" type="button" data-id="<%= r['cd_nota_periodo'] %>"><i class="fa-solid fa-trash"></i> Excluir</button>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div id="notaPeriodoDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="notaPeriodoDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharNotaPeriodoDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="notaPeriodoDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir este registro?</p>
+    <form id="notaPeriodoDeleteForm" method="post" action="/nota_periodo/0/excluir" class="action-group" style="margin-top:14px;">
+      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarNotaPeriodoDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const notaPeriodoDeleteModal = document.getElementById('notaPeriodoDeleteModal');
+  const notaPeriodoDeleteForm = document.getElementById('notaPeriodoDeleteForm');
+  const btnFecharNotaPeriodoDeleteModal = document.getElementById('btnFecharNotaPeriodoDeleteModal');
+  const btnCancelarNotaPeriodoDeleteModal = document.getElementById('btnCancelarNotaPeriodoDeleteModal');
+
+  function openNotaPeriodoDeleteModal(id) {
+    notaPeriodoDeleteForm.action = `/nota_periodo/${id}/excluir`;
+    notaPeriodoDeleteModal.hidden = false;
+  }
+
+  function closeNotaPeriodoDeleteModal() {
+    notaPeriodoDeleteModal.hidden = true;
+  }
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('.btn-excluir-nota-periodo');
+    if (btn && btn.dataset.id) openNotaPeriodoDeleteModal(btn.dataset.id);
+  });
+
+  btnFecharNotaPeriodoDeleteModal.addEventListener('click', closeNotaPeriodoDeleteModal);
+  btnCancelarNotaPeriodoDeleteModal.addEventListener('click', closeNotaPeriodoDeleteModal);
+
+  notaPeriodoDeleteModal.addEventListener('click', (event) => {
+    if (event.target === notaPeriodoDeleteModal) closeNotaPeriodoDeleteModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !notaPeriodoDeleteModal.hidden) closeNotaPeriodoDeleteModal();
+  });
+</script>
+
+<%- include('../layout_end') %>

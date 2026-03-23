@@ -1,0 +1,19 @@
+<%- include('../layout', { title: item && item['cd_nota'] ? 'Editar nota' : 'Novo nota', user: user, body: '' }) %>
+<section class="card">
+  <h2><%= item && item['cd_nota'] ? 'Editar' : 'Novo' %> nota</h2>
+  <form method="post" action="<%= item && item['cd_nota'] ? '/nota/' + item['cd_nota'] + '/editar' : '/nota/novo' %>">
+    <label>cd_nota<input name="cd_nota" value="<%= item ? item['cd_nota'] : '' %>" /></label>
+    <label>cd_aluno<input name="cd_aluno" value="<%= item ? item['cd_aluno'] : '' %>" /></label>
+    <label>cd_turma<input name="cd_turma" value="<%= item ? item['cd_turma'] : '' %>" /></label>
+    <label>cd_materia<input name="cd_materia" value="<%= item ? item['cd_materia'] : '' %>" /></label>
+    <label>nota<input name="nota" value="<%= item ? item['nota'] : '' %>" /></label>
+    <label>falta<input name="falta" value="<%= item ? item['falta'] : '' %>" /></label>
+    <label>flg_bi<input name="flg_bi" value="<%= item ? item['flg_bi'] : '' %>" /></label>
+    <label>flg_aprovada<input name="flg_aprovada" value="<%= item ? item['flg_aprovada'] : '' %>" /></label>
+    <label>ano_nota<input name="ano_nota" value="<%= item ? item['ano_nota'] : '' %>" /></label>
+    <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+    <a class="btn" href="/nota">Cancelar</a>
+  </form>
+</section>
+
+<%- include('../layout_end') %>

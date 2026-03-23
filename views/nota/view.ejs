@@ -1,0 +1,20 @@
+<%- include('../layout', { title: 'Visualizar nota', user: user, body: '' }) %>
+<section class="card">
+  <h2>nota</h2>
+  <% if (item) { %>
+    <p><strong>cd_nota:</strong> <%= item['cd_nota'] %></p>
+    <p><strong>cd_aluno:</strong> <%= item['cd_aluno'] %></p>
+    <p><strong>cd_turma:</strong> <%= item['cd_turma'] %></p>
+    <p><strong>cd_materia:</strong> <%= item['cd_materia'] %></p>
+    <p><strong>nota:</strong> <%= item['nota'] %></p>
+    <p><strong>falta:</strong> <%= item['falta'] %></p>
+    <p><strong>flg_bi:</strong> <%= item['flg_bi'] %></p>
+    <p><strong>flg_aprovada:</strong> <%= item['flg_aprovada'] %></p>
+    <p><strong>ano_nota:</strong> <%= item['ano_nota'] %></p>
+  <% } else { %>
+    <p>Registro não encontrado.</p>
+  <% } %>
+  <a class="btn" href="/nota">Voltar</a>
+</section>
+
+<%- include('../layout_end') %>

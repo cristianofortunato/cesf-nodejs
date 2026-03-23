@@ -1,0 +1,78 @@
+<%- include('../layout', { title: 'provas', user: user, body: '' }) %>
+<section>
+  <h2>provas</h2>
+  <a class="btn primary" href="/provas/novo"><i class="fa-solid fa-plus"></i> Novo</a>
+  <table class="table">
+    <thead><tr><th>cod</th><th>materia</th><th>bimestre</th><th>descricao</th><th>cod_professor</th><th>ano</th><th>caminho</th><th>turma</th><th>data</th><th>Ações</th></tr></thead>
+    <tbody>
+      <% provas.forEach(r => { %>
+        <tr>
+          <td><%= r['cod'] %></td>
+          <td><%= r['materia'] %></td>
+          <td><%= r['bimestre'] %></td>
+          <td><%= r['descricao'] %></td>
+          <td><%= r['cod_professor'] %></td>
+          <td><%= r['ano'] %></td>
+          <td><%= r['caminho'] %></td>
+          <td><%= r['turma'] %></td>
+          <td><%= r['data'] %></td>
+          <td>
+            <div class="action-group">
+              <a class="btn action-btn" href="/provas/<%= r['cod'] %>"><i class="fa-solid fa-eye"></i> Visualizar</a>
+              <a class="btn action-btn" href="/provas/<%= r['cod'] %>/editar"><i class="fa-solid fa-pen-to-square"></i> Editar</a>
+              <button class="btn danger action-btn btn-excluir-provas" type="button" data-id="<%= r['cod'] %>"><i class="fa-solid fa-trash"></i> Excluir</button>
+            </div>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<div id="provasDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="provasDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharProvasDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="provasDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir este registro?</p>
+    <form id="provasDeleteForm" method="post" action="/provas/0/excluir" class="action-group" style="margin-top:14px;">
+      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarProvasDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const provasDeleteModal = document.getElementById('provasDeleteModal');
+  const provasDeleteForm = document.getElementById('provasDeleteForm');
+  const btnFecharProvasDeleteModal = document.getElementById('btnFecharProvasDeleteModal');
+  const btnCancelarProvasDeleteModal = document.getElementById('btnCancelarProvasDeleteModal');
+
+  function openProvasDeleteModal(id) {
+    provasDeleteForm.action = `/provas/${id}/excluir`;
+    provasDeleteModal.hidden = false;
+  }
+
+  function closeProvasDeleteModal() {
+    provasDeleteModal.hidden = true;
+  }
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('.btn-excluir-provas');
+    if (btn && btn.dataset.id) openProvasDeleteModal(btn.dataset.id);
+  });
+
+  btnFecharProvasDeleteModal.addEventListener('click', closeProvasDeleteModal);
+  btnCancelarProvasDeleteModal.addEventListener('click', closeProvasDeleteModal);
+
+  provasDeleteModal.addEventListener('click', (event) => {
+    if (event.target === provasDeleteModal) closeProvasDeleteModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !provasDeleteModal.hidden) closeProvasDeleteModal();
+  });
+</script>
+
+<%- include('../layout_end') %>

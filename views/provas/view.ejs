@@ -1,0 +1,20 @@
+<%- include('../layout', { title: 'Visualizar provas', user: user, body: '' }) %>
+<section class="card">
+  <h2>provas</h2>
+  <% if (item) { %>
+    <p><strong>cod:</strong> <%= item['cod'] %></p>
+    <p><strong>materia:</strong> <%= item['materia'] %></p>
+    <p><strong>bimestre:</strong> <%= item['bimestre'] %></p>
+    <p><strong>descricao:</strong> <%= item['descricao'] %></p>
+    <p><strong>cod_professor:</strong> <%= item['cod_professor'] %></p>
+    <p><strong>ano:</strong> <%= item['ano'] %></p>
+    <p><strong>caminho:</strong> <%= item['caminho'] %></p>
+    <p><strong>turma:</strong> <%= item['turma'] %></p>
+    <p><strong>data:</strong> <%= item['data'] %></p>
+  <% } else { %>
+    <p>Registro não encontrado.</p>
+  <% } %>
+  <a class="btn" href="/provas">Voltar</a>
+</section>
+
+<%- include('../layout_end') %>

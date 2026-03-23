@@ -1,0 +1,17 @@
+<%- include('../layout', { title: 'Visualizar materia_turma', user: user, body: '' }) %>
+<section class="card">
+  <h2>materia_turma</h2>
+  <% if (item) { %>
+    <p><strong>cod:</strong> <%= item['cod'] %></p>
+    <p><strong>cd_turma:</strong> <%= item['cd_turma'] %></p>
+    <p><strong>ano:</strong> <%= item['ano'] %></p>
+    <p><strong>cod_materia:</strong> <%= item['cod_materia'] %></p>
+    <p><strong>qtd_aula:</strong> <%= item['qtd_aula'] %></p>
+    <p><strong>ordem:</strong> <%= item['ordem'] %></p>
+  <% } else { %>
+    <p>Registro não encontrado.</p>
+  <% } %>
+  <a class="btn" href="/materia_turma">Voltar</a>
+</section>
+
+<%- include('../layout_end') %>

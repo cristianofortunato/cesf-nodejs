@@ -1,0 +1,238 @@
+<%- include('../layout', { title: 'conf_boletim', user: user, body: '' }) %>
+<style>
+  .conf-boletim-ano-filtro {
+    margin-top: 12px;
+    margin-bottom: 12px;
+    width: min(360px, 100%);
+  }
+
+  .conf-boletim-ano-filtro label {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .conf-boletim-ano-filtro select {
+    font-size: 1rem;
+    line-height: 1.4;
+    min-height: 42px;
+    padding: 10px 12px;
+  }
+
+  .conf-boletim-form input,
+  .conf-boletim-form select {
+    font-size: 1rem;
+    line-height: 1.4;
+    min-height: 42px;
+    padding: 10px 12px;
+  }
+</style>
+<section>
+  <h2>conf_boletim</h2>
+  <button id="btnNovoConfBoletim" class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Novo</button>
+  <div class="conf-boletim-ano-filtro">
+    <label>
+      Ano:
+      <select id="selectAnoConfBoletim">
+        <option value="">Selecione...</option>
+        <% (anos || []).forEach(a => { %>
+          <option value="<%= a %>" <%= Number(anoSelecionado) === Number(a) ? 'selected' : '' %>><%= a %></option>
+        <% }) %>
+      </select>
+    </label>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>ano</th><th>Descrição</th><th>Ações</th></tr></thead>
+      <tbody>
+        <% conf_boletim.forEach(r => { %>
+          <tr>
+            <td><%= r['ano'] %></td>
+            <td><%= r['descricao_bimestre'] || '-' %></td>
+            <td>
+              <div class="action-group">
+                <button class="btn danger action-btn btn-excluir-conf-boletim" type="button" data-id="<%= r['cod'] %>"><i class="fa-solid fa-trash"></i> Excluir</button>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div id="confBoletimFormModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confBoletimFormModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharConfBoletimFormModal" class="modal-close" type="button" aria-label="Fechar cadastro">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="confBoletimFormModalTitle">Novo conf_boletim</h3>
+    <form id="confBoletimForm" class="conf-boletim-form" style="margin-top:12px;">
+      <input type="hidden" name="cod" value="" />
+      <label for="inputAnoConfBoletim">Ano
+        <input id="inputAnoConfBoletim" name="ano" type="number" required />
+      </label>
+      <label for="inputCodControleNotaConfBoletim">Descrição
+        <select id="inputCodControleNotaConfBoletim" name="cod_controle_nota" required>
+          <option value="">Selecione...</option>
+          <% (bimestres || []).forEach(b => { %>
+            <option value="<%= b['cod'] %>"><%= b['descricao'] %></option>
+          <% }) %>
+        </select>
+      </label>
+      <div style="margin-top:14px;" class="action-group">
+        <button class="btn primary action-btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        <button id="btnCancelarConfBoletimFormModal" class="btn action-btn" type="button">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="confBoletimResultModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confBoletimResultModalTitle" hidden>
+  <div class="modal-card" style="max-width:420px; text-align:center;">
+    <button id="btnFecharConfBoletimResultModal" class="modal-close" type="button" aria-label="Fechar resultado">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="confBoletimResultModalTitle"></h3>
+    <p id="confBoletimResultModalMessage"></p>
+    <div style="margin-top:14px;">
+      <button id="btnOkConfBoletimResultModal" class="btn primary" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="confBoletimDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confBoletimDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharConfBoletimDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="confBoletimDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir este registro?</p>
+    <form id="confBoletimDeleteForm" method="post" action="/conf_boletim/0/excluir" class="action-group" style="margin-top:14px;">
+      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarConfBoletimDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  const btnNovoConfBoletim = document.getElementById('btnNovoConfBoletim');
+  const confBoletimFormModal = document.getElementById('confBoletimFormModal');
+  const confBoletimForm = document.getElementById('confBoletimForm');
+  const btnFecharConfBoletimFormModal = document.getElementById('btnFecharConfBoletimFormModal');
+  const btnCancelarConfBoletimFormModal = document.getElementById('btnCancelarConfBoletimFormModal');
+
+  const confBoletimResultModal = document.getElementById('confBoletimResultModal');
+  const confBoletimResultModalTitle = document.getElementById('confBoletimResultModalTitle');
+  const confBoletimResultModalMessage = document.getElementById('confBoletimResultModalMessage');
+  const btnFecharConfBoletimResultModal = document.getElementById('btnFecharConfBoletimResultModal');
+  const btnOkConfBoletimResultModal = document.getElementById('btnOkConfBoletimResultModal');
+
+  const selectAnoConfBoletim = document.getElementById('selectAnoConfBoletim');
+  const confBoletimDeleteModal = document.getElementById('confBoletimDeleteModal');
+  const confBoletimDeleteForm = document.getElementById('confBoletimDeleteForm');
+  const btnFecharConfBoletimDeleteModal = document.getElementById('btnFecharConfBoletimDeleteModal');
+  const btnCancelarConfBoletimDeleteModal = document.getElementById('btnCancelarConfBoletimDeleteModal');
+
+  function openConfBoletimFormModal() {
+    confBoletimForm.reset();
+    confBoletimFormModal.hidden = false;
+    document.getElementById('inputAnoConfBoletim').focus();
+  }
+
+  function closeConfBoletimFormModal() {
+    confBoletimFormModal.hidden = true;
+  }
+
+  function openConfBoletimResultModal(success, message) {
+    if (success) {
+      confBoletimResultModalTitle.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--success, #22c55e);"></i> Sucesso';
+    } else {
+      confBoletimResultModalTitle.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:var(--danger, #d84545);"></i> Erro';
+    }
+    confBoletimResultModalMessage.innerText = message;
+    confBoletimResultModal.hidden = false;
+  }
+
+  function closeConfBoletimResultModal() {
+    confBoletimResultModal.hidden = true;
+    window.location.reload();
+  }
+
+  function aplicarFiltroAnoConfBoletim() {
+    const ano = selectAnoConfBoletim.value;
+    let url = '/conf_boletim';
+    if (ano) {
+      url += `?ano=${encodeURIComponent(ano)}`;
+    }
+    window.location.href = url;
+  }
+
+  function openConfBoletimDeleteModal(id) {
+    confBoletimDeleteForm.action = `/conf_boletim/${id}/excluir`;
+    confBoletimDeleteModal.hidden = false;
+  }
+
+  function closeConfBoletimDeleteModal() {
+    confBoletimDeleteModal.hidden = true;
+  }
+
+  confBoletimForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const formData = new FormData(confBoletimForm);
+    const body = new URLSearchParams(formData);
+
+    try {
+      const res = await fetch('/conf_boletim/novo', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        closeConfBoletimFormModal();
+        openConfBoletimResultModal(true, data.message || 'Registro salvo com sucesso.');
+      } else {
+        openConfBoletimResultModal(false, data.message || 'Falha ao salvar registro.');
+      }
+    } catch (err) {
+      openConfBoletimResultModal(false, 'Erro ao salvar registro.');
+    }
+  });
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('.btn-excluir-conf-boletim');
+    if (btn && btn.dataset.id) openConfBoletimDeleteModal(btn.dataset.id);
+  });
+
+  btnFecharConfBoletimDeleteModal.addEventListener('click', closeConfBoletimDeleteModal);
+  btnCancelarConfBoletimDeleteModal.addEventListener('click', closeConfBoletimDeleteModal);
+
+  btnNovoConfBoletim.addEventListener('click', openConfBoletimFormModal);
+  btnFecharConfBoletimFormModal.addEventListener('click', closeConfBoletimFormModal);
+  btnCancelarConfBoletimFormModal.addEventListener('click', closeConfBoletimFormModal);
+
+  btnFecharConfBoletimResultModal.addEventListener('click', closeConfBoletimResultModal);
+  btnOkConfBoletimResultModal.addEventListener('click', closeConfBoletimResultModal);
+
+  confBoletimDeleteModal.addEventListener('click', (event) => {
+    if (event.target === confBoletimDeleteModal) closeConfBoletimDeleteModal();
+  });
+
+  confBoletimFormModal.addEventListener('click', (event) => {
+    if (event.target === confBoletimFormModal) closeConfBoletimFormModal();
+  });
+
+  confBoletimResultModal.addEventListener('click', (event) => {
+    if (event.target === confBoletimResultModal) closeConfBoletimResultModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !confBoletimDeleteModal.hidden) closeConfBoletimDeleteModal();
+    if (event.key === 'Escape' && !confBoletimFormModal.hidden) closeConfBoletimFormModal();
+    if (event.key === 'Escape' && !confBoletimResultModal.hidden) closeConfBoletimResultModal();
+  });
+
+  selectAnoConfBoletim.addEventListener('change', aplicarFiltroAnoConfBoletim);
+</script>
+
+<%- include('../layout_end') %>

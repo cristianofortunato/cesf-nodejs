@@ -1,0 +1,15 @@
+<%- include('../layout', { title: 'Visualizar Bimestre', user: user, body: '' }) %>
+<section class="card">
+  <h2>Bimestre</h2>
+  <% if (item) { %>
+    <p><strong>cod:</strong> <%= item['cod'] %></p>
+    <p><strong>descricao:</strong> <%= item['descricao'] %></p>
+    <p><strong>flg_final:</strong> <%= item['flg_final'] %></p>
+    <p><strong>ordem:</strong> <%= item['ordem'] %></p>
+  <% } else { %>
+    <p>Registro não encontrado.</p>
+  <% } %>
+  <a class="btn" href="/Bimestre">Voltar</a>
+</section>
+
+<%- include('../layout_end') %>

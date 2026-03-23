@@ -1,0 +1,745 @@
+<%- include('../layout', { title: 'turma_ano', user: user, body: '' }) %>
+<section>
+  <h2>Turmas por Ano</h2>
+  
+  <button id="btnNovoRegistro" class="btn primary" type="button" style="margin-bottom: 12px;"><i class="fa-solid fa-plus"></i> Cadastro</button>
+
+  <div class="search-row">
+    <div class="search-controls" style="flex-direction: row; gap: 12px; max-width: 100%; align-items: flex-end;">
+      <div style="flex: 1; min-width: 200px;">
+        <label for="filtroAno">Ano</label>
+        <select id="filtroAno" class="search-select">
+          <option value="">-- Selecione um ano --</option>
+        </select>
+      </div>
+      <div style="flex: 1; min-width: 200px;">
+        <label for="filtroTurma">Turma</label>
+        <select id="filtroTurma" class="search-select" disabled>
+          <option value="">-- Selecione uma turma --</option>
+        </select>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <button id="btnLimpar" class="btn" type="button"><i class="fa-solid fa-xmark"></i> Limpar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Foto</th><th>Aluno</th><th>Turma</th><th>Série</th><th>Curso</th><th>Turno</th><th>Ano</th><th>Diário</th><th>Ações</th></tr></thead>
+      <tbody id="turmaAnoTableBody"></tbody>
+    </table>
+  </div>
+  <p id="searchStatus" class="muted">Selecione ano e turma para pesquisar.</p>
+</section>
+
+<div id="turmaAnoFormModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="turmaAnoFormModalTitle" hidden>
+  <div class="modal-card">
+    <button id="btnFecharTurmaAnoFormModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="turmaAnoFormModalTitle">Cadastro de Turma-Ano</h3>
+    <div class="modal-content">
+      <form id="turmaAnoModalForm" method="post" action="/turma_ano/novo">
+        <label>
+          Ano
+          <select id="turmaAnoAno" name="ano" class="search-select" required>
+            <option value="">-- Selecione --</option>
+          </select>
+        </label>
+        <label>
+          Turma
+          <select id="turmaAnoTurma" name="cd_turma" class="search-select" required>
+            <option value="">-- Selecione --</option>
+          </select>
+        </label>
+        <label>
+          Aluno
+          <div class="autocomplete-wrap">
+            <input id="turmaAnoAlunoNome" type="text" placeholder="Digite o nome do aluno" autocomplete="off" />
+            <input id="turmaAnoAluno" type="hidden" name="cd_aluno" />
+            <div id="alunoSuggestions" class="autocomplete-dropdown" hidden></div>
+          </div>
+        </label>
+        <label>
+          Diário
+          <input id="turmaAnoDiario" type="text" name="nr_diario" placeholder="Número do diário" />
+        </label>
+        <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        <button id="btnCancelarTurmaAnoFormModal" class="btn" type="button">Cancelar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="turmaAnoEditModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="turmaAnoEditModalTitle" hidden>
+  <div class="modal-card">
+    <button id="btnFecharTurmaAnoEditModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="turmaAnoEditModalTitle">Editar Diário</h3>
+    <div class="modal-content">
+      <form id="turmaAnoEditForm" method="post" action="/turma_ano/0/editar">
+        <label>
+          Número do Diário
+          <input id="turmaAnoEditDiario" type="text" name="nr_diario" required />
+        </label>
+        <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        <button id="btnCancelarTurmaAnoEditModal" class="btn" type="button">Cancelar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div id="turmaAnoDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="turmaAnoDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharTurmaAnoDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="turmaAnoDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir este registro?</p>
+    <form id="turmaAnoDeleteForm" method="post" action="/turma_ano/0/excluir" class="action-group" style="margin-top:14px;">
+      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarTurmaAnoDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<div id="fotoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="fotoModalTitulo" hidden>
+  <div class="modal-card modal-photo-card">
+    <button id="btnFecharFotoModal" class="modal-close" type="button" aria-label="Fechar foto">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="fotoModalTitulo">Foto do Aluno</h3>
+    <div class="photo-modal-content">
+      <img id="fotoModalImage" class="photo-modal-image" alt="Foto ampliada" />
+    </div>
+  </div>
+</div>
+
+<div id="successModal" class="modal-overlay" role="dialog" aria-modal="true" hidden style="background:rgba(0,0,0,0);">
+  <div class="modal-card" style="background:rgba(46,204,113,0.9);border:none;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,0.1);">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <i class="fa-solid fa-check-circle" style="font-size:24px;"></i>
+      <span id="successMessage" style="font-size:16px;font-weight:500;">Dados salvos com sucesso!</span>
+    </div>
+  </div>
+</div>
+
+<div id="errorModal" class="modal-overlay" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card" style="max-width:480px;">
+    <button id="btnFecharErrorModal" class="modal-close" type="button" aria-label="Fechar erro">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+      <i class="fa-solid fa-circle-exclamation" style="font-size:20px;color:#e74c3c;"></i>
+      <h3 style="color:#e74c3c;margin:0;">Erro</h3>
+    </div>
+    <p id="errorMessage" style="margin:0;color:#555;">Ocorreu um erro ao processar a solicitação.</p>
+  </div>
+</div>
+
+<div id="turmaAnoDuplicataModal" class="modal-overlay" role="dialog" aria-modal="true" hidden>
+  <div class="modal-card" style="max-width:480px;">
+    <button id="btnFecharDuplicataModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3><i class="fa-solid fa-triangle-exclamation" style="color:#e67e22; margin-right:8px;"></i>Matrícula duplicada</h3>
+    <p id="duplicataMessage">Este aluno já está vinculado a uma turma neste ano.</p>
+    <div class="action-group" style="margin-top:14px; justify-content:flex-end;">
+      <button id="btnFecharDuplicataModalBtn" class="btn primary action-btn" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .search-select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d6dffa;
+    border-radius: 11px;
+    background: #fff;
+    color: #1c2d67;
+    font-family: 'Manrope', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    height: 38px;
+  }
+  
+  .search-select:disabled {
+    background: #f5f7ff;
+    color: #7c87a5;
+    cursor: not-allowed;
+  }
+  
+  .search-select:hover:not(:disabled) {
+    border-color: #c5d0ff;
+  }
+  
+  .search-select:focus {
+    outline: none;
+    border-color: #3a74ff;
+    box-shadow: 0 0 0 2px rgba(58, 116, 255, 0.1);
+  }
+
+  .autocomplete-wrap {
+    position: relative;
+  }
+
+  .autocomplete-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border: 1px solid #d6dffa;
+    border-top: none;
+    border-radius: 0 0 11px 11px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 0 4px 16px rgba(28,45,103,0.12);
+  }
+
+  .autocomplete-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #1c2d67;
+    border-bottom: 1px solid #f0f4ff;
+  }
+
+  .autocomplete-item:last-child { border-bottom: none; }
+
+  .autocomplete-item:hover { background: #f0f4ff; }
+
+  .autocomplete-item img {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .ac-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #d6dffa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #7c87a5;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+</style>
+
+<script>
+  const filtroAno = document.getElementById('filtroAno');
+  const filtroTurma = document.getElementById('filtroTurma');
+  const btnLimpar = document.getElementById('btnLimpar');
+  const fotoModal = document.getElementById('fotoModal');
+  const fotoModalImage = document.getElementById('fotoModalImage');
+  const btnFecharFotoModal = document.getElementById('btnFecharFotoModal');
+  const btnNovoRegistro = document.getElementById('btnNovoRegistro');
+  const turmaAnoTableBody = document.getElementById('turmaAnoTableBody');
+  const searchStatus = document.getElementById('searchStatus');
+  const turmaAnoFormModal = document.getElementById('turmaAnoFormModal');
+  const turmaAnoEditModal = document.getElementById('turmaAnoEditModal');
+  const turmaAnoDeleteModal = document.getElementById('turmaAnoDeleteModal');
+  const turmaAnoFormModalTitle = document.getElementById('turmaAnoFormModalTitle');
+  const turmaAnoEditModalTitle = document.getElementById('turmaAnoEditModalTitle');
+  const turmaAnoModalForm = document.getElementById('turmaAnoModalForm');
+  const turmaAnoEditForm = document.getElementById('turmaAnoEditForm');
+  const turmaAnoDeleteForm = document.getElementById('turmaAnoDeleteForm');
+  const turmaAnoAno = document.getElementById('turmaAnoAno');
+  const turmaAnoTurma = document.getElementById('turmaAnoTurma');
+  const turmaAnoAlunoNome = document.getElementById('turmaAnoAlunoNome');
+  const turmaAnoAluno = document.getElementById('turmaAnoAluno');
+  const alunoSuggestions = document.getElementById('alunoSuggestions');
+  const turmaAnoDuplicataModal = document.getElementById('turmaAnoDuplicataModal');
+  const duplicataMessage = document.getElementById('duplicataMessage');
+  const btnFecharDuplicataModal = document.getElementById('btnFecharDuplicataModal');
+  const btnFecharDuplicataModalBtn = document.getElementById('btnFecharDuplicataModalBtn');
+  const turmaAnoDiario = document.getElementById('turmaAnoDiario');
+  const successModal = document.getElementById('successModal');
+  const successMessage = document.getElementById('successMessage');
+  const errorModal = document.getElementById('errorModal');
+  const errorMessage = document.getElementById('errorMessage');
+  const btnFecharErrorModal = document.getElementById('btnFecharErrorModal');
+  const turmaAnoEditDiario = document.getElementById('turmaAnoEditDiario');
+  const btnFecharTurmaAnoFormModal = document.getElementById('btnFecharTurmaAnoFormModal');
+  const btnCancelarTurmaAnoFormModal = document.getElementById('btnCancelarTurmaAnoFormModal');
+  const btnFecharTurmaAnoEditModal = document.getElementById('btnFecharTurmaAnoEditModal');
+  const btnCancelarTurmaAnoEditModal = document.getElementById('btnCancelarTurmaAnoEditModal');
+  const btnFecharTurmaAnoDeleteModal = document.getElementById('btnFecharTurmaAnoDeleteModal');
+  const btnCancelarTurmaAnoDeleteModal = document.getElementById('btnCancelarTurmaAnoDeleteModal');
+
+  let anosDisponiveis = [];
+  let turmasDisponiveis = [];
+
+  async function carregarAnos() {
+    try {
+      const response = await fetch('/turma_ano/api/anos');
+      if (!response.ok) throw new Error('Erro ao carregar anos');
+      const anos = await response.json();
+      anosDisponiveis = anos;
+
+      const anosOrdenados = anos.sort((a, b) => b - a);
+
+      filtroAno.innerHTML = '<option value="">-- Selecione um ano --</option>';
+      anosOrdenados.forEach(ano => {
+        const opt = document.createElement('option');
+        opt.value = ano;
+        opt.textContent = ano;
+        filtroAno.appendChild(opt);
+      });
+
+      turmaAnoAno.innerHTML = '<option value="">-- Selecione --</option>';
+      anosOrdenados.forEach(ano => {
+        const opt = document.createElement('option');
+        opt.value = ano;
+        opt.textContent = ano;
+        turmaAnoAno.appendChild(opt);
+      });
+
+    } catch (err) {
+      console.error(err);
+      searchStatus.textContent = 'Erro ao carregar anos: ' + err.message;
+    }
+  }
+
+  async function carregarTurmas(ano) {
+    try {
+      if (!ano) {
+        filtroTurma.innerHTML = '<option value="">-- Selecione uma turma --</option>';
+        filtroTurma.disabled = true;
+        turmasDisponiveis = [];
+        return;
+      }
+
+      const response = await fetch(`/turma_ano/api/turmas?ano=${encodeURIComponent(ano)}`);
+      if (!response.ok) throw new Error('Erro ao carregar turmas');
+      const turmas = await response.json();
+      turmasDisponiveis = turmas;
+
+      filtroTurma.innerHTML = '<option value="">-- Selecione uma turma --</option>';
+      turmaAnoTurma.innerHTML = '<option value="">-- Selecione --</option>';
+
+      turmas.forEach(turma => {
+        const opt1 = document.createElement('option');
+        opt1.value = turma.cd_turma;
+        opt1.textContent = turma.label;
+        filtroTurma.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = turma.cd_turma;
+        opt2.textContent = turma.label;
+        turmaAnoTurma.appendChild(opt2);
+      });
+
+      filtroTurma.disabled = false;
+    } catch (err) {
+      console.error(err);
+      searchStatus.textContent = 'Erro ao carregar turmas: ' + err.message;
+    }
+  }
+
+  function buildFotoCell(aluno) {
+    if (!aluno || !aluno.foto) {
+      return '<div class="avatar-fallback"><i class="fa-solid fa-user"></i></div>';
+    }
+    const text = String(aluno.foto).trim();
+    const src = text.startsWith('data:image') || text.startsWith('http') || text.startsWith('/')
+      ? text
+      : `/media/fotos/${encodeURIComponent(text.split('/').pop().split('\\').pop().trim())}`;
+    const nome = aluno.aluno_nome || '';
+    return `<button type="button" class="btn-photo" data-photo-src="${escapeHtml(src)}" data-photo-name="${escapeHtml(nome)}" aria-label="Ampliar foto de ${escapeHtml(nome)}" title="Clique para ampliar"><img src="${escapeHtml(src)}" alt="Foto de ${escapeHtml(nome)}" class="avatar-thumb" /></button>`;
+  }
+
+  async function buscarRegistros() {
+    const ano = filtroAno.value;
+    const cdTurma = filtroTurma.value;
+
+    if (!ano || !cdTurma) {
+      turmaAnoTableBody.innerHTML = '<tr><td colspan="9" class="muted">Selecione ano e turma para pesquisar.</td></tr>';
+      searchStatus.textContent = 'Selecione ano e turma para pesquisar.';
+      return;
+    }
+
+    searchStatus.textContent = 'Buscando...';
+    try {
+      const response = await fetch(`/turma_ano/api/buscar?ano=${encodeURIComponent(ano)}&cd_turma=${encodeURIComponent(cdTurma)}`);
+      if (!response.ok) throw new Error('Erro ao buscar registros');
+      const registros = await response.json();
+
+      if (!registros || registros.length === 0) {
+        turmaAnoTableBody.innerHTML = '<tr><td colspan="9" class="muted">Nenhum registro encontrado.</td></tr>';
+        searchStatus.textContent = '0 registros encontrados.';
+        return;
+      }
+
+      turmaAnoTableBody.innerHTML = registros.map(reg => `
+        <tr>
+          <td>${buildFotoCell(reg)}</td>
+          <td>${escapeHtml(reg.aluno_nome || reg.cd_aluno || '-')}</td>
+          <td>${escapeHtml(reg.numero || '-')}</td>
+          <td>${escapeHtml(reg.serie || '-')}</td>
+          <td>${escapeHtml(reg.curso || '-')}</td>
+          <td>${escapeHtml(reg.turno || '-')}</td>
+          <td>${escapeHtml(reg.ano || '-')}</td>
+          <td>${escapeHtml(reg.nr_diario || '-')}</td>
+          <td>
+            <div class="action-group">
+              <button class="btn action-btn btn-editar-registro" type="button" data-id="${reg.cod}" data-diario="${escapeHtml(reg.nr_diario || '')}">
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button class="btn danger action-btn btn-excluir-registro" type="button" data-id="${reg.cod}">
+                <i class="fa-solid fa-trash"></i> Excluir
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+      searchStatus.textContent = `${registros.length} registro(s) encontrado(s).`;
+    } catch (err) {
+      turmaAnoTableBody.innerHTML = '';
+      searchStatus.textContent = 'Erro ao buscar registros: ' + err.message;
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function openTurmaAnoFormModal() {
+    turmaAnoFormModalTitle.textContent = 'Cadastro de Turma-Ano';
+    turmaAnoModalForm.action = '/turma_ano/novo';
+    turmaAnoModalForm.reset();
+    turmaAnoAlunoNome.value = '';
+    turmaAnoAluno.value = '';
+    turmaAnoAlunoNome.style.borderColor = '';
+    alunoSuggestions.hidden = true;
+    alunoSuggestions.innerHTML = '';
+    turmaAnoFormModal.hidden = false;
+  }
+
+  function closeTurmaAnoFormModal() {
+    alunoSuggestions.hidden = true;
+    turmaAnoFormModal.hidden = true;
+  }
+
+  function openTurmaAnoEditModal(cod, diario) {
+    turmaAnoEditForm.action = `/turma_ano/${cod}/editar`;
+    turmaAnoEditDiario.value = diario || '';
+    turmaAnoEditModal.hidden = false;
+  }
+
+  function closeTurmaAnoEditModal() {
+    turmaAnoEditModal.hidden = true;
+  }
+
+  function openTurmaAnoDeleteModal(cod) {
+    turmaAnoDeleteForm.action = `/turma_ano/${cod}/excluir`;
+    turmaAnoDeleteModal.hidden = false;
+  }
+
+  function closeTurmaAnoDeleteModal() {
+    turmaAnoDeleteModal.hidden = true;
+  }
+
+  function abrirFotoModal(src, nome) {
+    fotoModalImage.src = src;
+    fotoModalImage.alt = `Foto ampliada de ${nome || 'Aluno'}`;
+    fotoModal.hidden = false;
+  }
+
+  function fecharFotoModal() {
+    fotoModal.hidden = true;
+    fotoModalImage.removeAttribute('src');
+  }
+
+  function abrirDuplicataModal(message) {
+    duplicataMessage.textContent = message || 'Este aluno já está vinculado a uma turma neste ano.';
+    turmaAnoDuplicataModal.hidden = false;
+  }
+
+  function fecharDuplicataModal() {
+    turmaAnoDuplicataModal.hidden = true;
+  }
+
+  function mostrarSucesso(msg = 'Dados salvos com sucesso!') {
+    successMessage.textContent = msg;
+    successModal.hidden = false;
+    setTimeout(() => {
+      successModal.hidden = true;
+    }, 3000);
+  }
+
+  function mostrarErro(msg = 'Ocorreu um erro ao processar a solicitação.') {
+    errorMessage.textContent = msg;
+    errorModal.hidden = false;
+  }
+
+  function fecharErro() {
+    errorModal.hidden = true;
+  }
+
+  // --- Autocomplete de aluno ---
+  let autocompleteTimer = null;
+
+  function buildAcAvatar(foto, nome) {
+    if (foto) {
+      const text = String(foto).trim();
+      const src = text.startsWith('data:image') || text.startsWith('http') || text.startsWith('/')
+        ? text
+        : `/media/fotos/${encodeURIComponent(text.split('/').pop().split('\\').pop().trim())}`;
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(nome)}" />`;
+    }
+    return `<div class="ac-avatar"><i class="fa-solid fa-user"></i></div>`;
+  }
+
+  turmaAnoAlunoNome.addEventListener('input', () => {
+    clearTimeout(autocompleteTimer);
+    turmaAnoAluno.value = '';
+    turmaAnoAlunoNome.style.borderColor = '';
+    const q = turmaAnoAlunoNome.value.trim();
+    if (q.length < 2) {
+      alunoSuggestions.hidden = true;
+      alunoSuggestions.innerHTML = '';
+      return;
+    }
+    autocompleteTimer = setTimeout(async () => {
+      try {
+        const resp = await fetch(`/turma_ano/api/alunos?q=${encodeURIComponent(q)}`);
+        const alunos = await resp.json();
+        if (!alunos.length) {
+          alunoSuggestions.innerHTML = '<div class="autocomplete-item" style="color:#7c87a5;cursor:default;">Nenhum aluno encontrado.</div>';
+          alunoSuggestions.hidden = false;
+          return;
+        }
+        alunoSuggestions.innerHTML = alunos.map(a => `
+          <div class="autocomplete-item" data-cod="${escapeHtml(String(a.cod))}" data-nome="${escapeHtml(a.nome || '')}">
+            ${buildAcAvatar(a.foto, a.nome || '')}
+            <span>${escapeHtml(a.nome || '')}</span>
+          </div>
+        `).join('');
+        alunoSuggestions.hidden = false;
+      } catch (err) {
+        alunoSuggestions.hidden = true;
+      }
+    }, 300);
+  });
+
+  alunoSuggestions.addEventListener('mousedown', (event) => {
+    const item = event.target.closest('.autocomplete-item[data-cod]');
+    if (!item) return;
+    event.preventDefault();
+    turmaAnoAluno.value = item.dataset.cod;
+    turmaAnoAlunoNome.value = item.dataset.nome;
+    turmaAnoAlunoNome.style.borderColor = '';
+    alunoSuggestions.hidden = true;
+    alunoSuggestions.innerHTML = '';
+  });
+
+  // Interceptar submit do cadastro (valida + verifica duplicata + submete via fetch)
+  turmaAnoModalForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const cdAluno = turmaAnoAluno.value.trim();
+    if (!cdAluno) {
+      turmaAnoAlunoNome.style.borderColor = '#e74c3c';
+      turmaAnoAlunoNome.focus();
+      return;
+    }
+    const ano = turmaAnoAno.value;
+    const cdTurma = turmaAnoTurma.value;
+    if (!ano || !cdTurma) {
+      mostrarErro('Selecione o ano e a turma.');
+      return;
+    }
+    try {
+      const checkResp = await fetch(`/turma_ano/api/verificar?cd_aluno=${encodeURIComponent(cdAluno)}&ano=${encodeURIComponent(ano)}`);
+      const checkData = await checkResp.json();
+      if (checkData.exists) {
+        abrirDuplicataModal(checkData.conflict && checkData.conflict.message);
+        return;
+      }
+    } catch (err) {
+      console.error('Erro ao verificar duplicata:', err);
+    }
+    const formData = new FormData(turmaAnoModalForm);
+    try {
+      const resp = await fetch(turmaAnoModalForm.action, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(formData).toString()
+      });
+      const payload = await resp.json().catch(() => null);
+      if (!resp.ok) {
+        if (resp.status === 409) {
+          abrirDuplicataModal(payload && payload.error ? payload.error : 'Este aluno já está vinculado a uma turma neste ano.');
+          return;
+        }
+        throw new Error(payload && payload.error ? payload.error : 'Erro ao salvar');
+      }
+      closeTurmaAnoFormModal();
+      await buscarRegistros();
+      mostrarSucesso('Aluno cadastrado com sucesso!');
+    } catch (err) {
+      mostrarErro('Erro ao salvar: ' + err.message);
+    }
+  });
+
+  // Interceptar submit da exclusão (mantém filtros após excluir)
+  turmaAnoDeleteForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const actionUrl = turmaAnoDeleteForm.action;
+    try {
+      const resp = await fetch(actionUrl, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!resp.ok) throw new Error('Erro ao excluir');
+      closeTurmaAnoDeleteModal();
+      await buscarRegistros();
+      mostrarSucesso('Registro excluído com sucesso!');
+    } catch (err) {
+      mostrarErro('Erro ao excluir: ' + err.message);
+    }
+  });
+
+  // Interceptar submit da edição de diário (mantém filtros após editar)
+  turmaAnoEditForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const actionUrl = turmaAnoEditForm.action;
+    const formData = new FormData(turmaAnoEditForm);
+    try {
+      const resp = await fetch(actionUrl, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams(formData).toString()
+      });
+      if (!resp.ok) throw new Error('Erro ao atualizar');
+      closeTurmaAnoEditModal();
+      await buscarRegistros();
+      mostrarSucesso('Diário atualizado com sucesso!');
+    } catch (err) {
+      mostrarErro('Erro ao atualizar: ' + err.message);
+    }
+  });
+
+  filtroAno.addEventListener('change', () => {
+    carregarTurmas(filtroAno.value);
+  });
+
+  filtroTurma.addEventListener('change', buscarRegistros);
+
+  btnLimpar.addEventListener('click', () => {
+    filtroAno.value = '';
+    filtroTurma.value = '';
+    filtroTurma.disabled = true;
+    turmaAnoTableBody.innerHTML = '';
+    searchStatus.textContent = 'Selecione ano e turma para pesquisar.';
+  });
+
+  btnNovoRegistro.addEventListener('click', openTurmaAnoFormModal);
+
+  document.addEventListener('click', (event) => {
+    if (!alunoSuggestions.hidden && !alunoSuggestions.contains(event.target) && event.target !== turmaAnoAlunoNome) {
+      alunoSuggestions.hidden = true;
+    }
+    const photoButton = event.target.closest('.btn-photo');
+    if (photoButton) {
+      const src = photoButton.dataset.photoSrc;
+      const nome = photoButton.dataset.photoName;
+      if (src) abrirFotoModal(src, nome);
+      return;
+    }
+
+    const editButton = event.target.closest('.btn-editar-registro');
+    if (editButton) {
+      const cod = editButton.dataset.id;
+      const diario = editButton.dataset.diario;
+      if (cod) openTurmaAnoEditModal(cod, diario);
+      return;
+    }
+
+    const deleteButton = event.target.closest('.btn-excluir-registro');
+    if (deleteButton) {
+      const cod = deleteButton.dataset.id;
+      if (cod) openTurmaAnoDeleteModal(cod);
+    }
+  });
+
+  btnFecharTurmaAnoFormModal.addEventListener('click', closeTurmaAnoFormModal);
+  btnCancelarTurmaAnoFormModal.addEventListener('click', closeTurmaAnoFormModal);
+  btnFecharTurmaAnoEditModal.addEventListener('click', closeTurmaAnoEditModal);
+  btnCancelarTurmaAnoEditModal.addEventListener('click', closeTurmaAnoEditModal);
+  btnFecharTurmaAnoDeleteModal.addEventListener('click', closeTurmaAnoDeleteModal);
+  btnCancelarTurmaAnoDeleteModal.addEventListener('click', closeTurmaAnoDeleteModal);
+  btnFecharFotoModal.addEventListener('click', fecharFotoModal);
+  fotoModal.addEventListener('click', (event) => {
+    if (event.target === fotoModal) fecharFotoModal();
+  });
+
+  btnFecharDuplicataModal.addEventListener('click', fecharDuplicataModal);
+  btnFecharDuplicataModalBtn.addEventListener('click', fecharDuplicataModal);
+  turmaAnoDuplicataModal.addEventListener('click', (event) => {
+    if (event.target === turmaAnoDuplicataModal) fecharDuplicataModal();
+  });
+
+  btnFecharErrorModal.addEventListener('click', fecharErro);
+  errorModal.addEventListener('click', (event) => {
+    if (event.target === errorModal) fecharErro();
+  });
+
+  turmaAnoFormModal.addEventListener('click', (event) => {
+    if (event.target === turmaAnoFormModal) closeTurmaAnoFormModal();
+  });
+
+  turmaAnoEditModal.addEventListener('click', (event) => {
+    if (event.target === turmaAnoEditModal) closeTurmaAnoEditModal();
+  });
+
+  turmaAnoDeleteModal.addEventListener('click', (event) => {
+    if (event.target === turmaAnoDeleteModal) closeTurmaAnoDeleteModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!errorModal.hidden) {
+      fecharErro();
+      return;
+    }
+    if (!fotoModal.hidden) {
+      fecharFotoModal();
+      return;
+    }
+    if (!turmaAnoDuplicataModal.hidden) {
+      fecharDuplicataModal();
+      return;
+    }
+    if (!turmaAnoDeleteModal.hidden) {
+      closeTurmaAnoDeleteModal();
+      return;
+    }
+    if (!turmaAnoEditModal.hidden) {
+      closeTurmaAnoEditModal();
+      return;
+    }
+    if (!turmaAnoFormModal.hidden) closeTurmaAnoFormModal();
+  });
+
+  carregarAnos();
+</script>
+
+<%- include('../layout_end') %>

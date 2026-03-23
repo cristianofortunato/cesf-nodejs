@@ -1,0 +1,12 @@
+<%- include('../layout', { title: aluno && aluno.cod ? 'Editar Aluno' : 'Novo Aluno', user: user, body: '' }) %>
+<section class="card">
+  <h2><%= aluno && aluno.cod ? 'Editar' : 'Novo' %> Aluno</h2>
+  <form method="post" action="<%= aluno && aluno.cod ? '/alunos/' + aluno.cod + '/editar' : '/alunos/novo' %>">
+    <label>Nome<input name="nome" value="<%= aluno ? aluno.nome : '' %>" required /></label>
+    <label>Email<input name="email" value="<%= aluno ? aluno.email : '' %>" required /></label>
+    <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+    <a class="btn" href="/alunos">Cancelar</a>
+  </form>
+</section>
+
+<%- include('../layout_end') %>

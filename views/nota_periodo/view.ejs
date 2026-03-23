@@ -1,0 +1,15 @@
+<%- include('../layout', { title: 'Visualizar nota_periodo', user: user, body: '' }) %>
+<section class="card">
+  <h2>nota_periodo</h2>
+  <% if (item) { %>
+    <p><strong>cd_nota_periodo:</strong> <%= item['cd_nota_periodo'] %></p>
+    <p><strong>flg_bi:</strong> <%= item['flg_bi'] %></p>
+    <p><strong>dt_inicio:</strong> <%= item['dt_inicio'] %></p>
+    <p><strong>dt_termino:</strong> <%= item['dt_termino'] %></p>
+  <% } else { %>
+    <p>Registro não encontrado.</p>
+  <% } %>
+  <a class="btn" href="/nota_periodo">Voltar</a>
+</section>
+
+<%- include('../layout_end') %>

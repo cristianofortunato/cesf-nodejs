@@ -1,0 +1,16 @@
+<%- include('../layout', { title: 'Visualizar turma', user: user, body: '' }) %>
+<section class="card">
+  <h2>turma</h2>
+  <% if (item) { %>
+    <p><strong>cd_turma:</strong> <%= item['cd_turma'] %></p>
+    <p><strong>numero:</strong> <%= item['numero'] %></p>
+    <p><strong>serie:</strong> <%= item['serie'] %></p>
+    <p><strong>curso:</strong> <%= item['curso'] %></p>
+    <p><strong>turno:</strong> <%= item['turno'] %></p>
+  <% } else { %>
+    <p>Registro não encontrado.</p>
+  <% } %>
+  <a class="btn" href="/turma">Voltar</a>
+</section>
+
+<%- include('../layout_end') %>

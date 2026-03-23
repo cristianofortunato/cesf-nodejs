@@ -1,0 +1,12 @@
+node_modules
+.env
+.DS_Store
+
+# Sessao/cookies locais
+cookiejar
+
+# Arquivos privados e uploads locais
+storage/private/
+
+# Configuracoes locais do editor
+.vscode/

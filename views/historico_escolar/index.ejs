@@ -1,0 +1,507 @@
+<% if (!printMode) { %>
+<%- include('../layout', { title: 'Histórico Escolar', user: user, body: '' }) %>
+<% } else { %>
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Histórico Escolar</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="boletim-print-body">
+<% } %>
+<%
+  const resultadosSafe = Array.isArray(resultados) ? resultados : [];
+  const historicoSafe = historico || { aluno: null, anos: [] };
+  const anosSafe = Array.isArray(historicoSafe.anos) ? historicoSafe.anos : [];
+  const nomeFiltroSafe = nomeFiltro ? String(nomeFiltro) : '';
+  const logoPathSafe = schoolLogoPath ? String(schoolLogoPath) : '/img/logo.png';
+%>
+<style>
+  .historico-page {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .historico-filter-form {
+    display: grid;
+    grid-template-columns: minmax(260px, 540px) auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .historico-filter-form label {
+    margin: 0;
+  }
+
+  .historico-filter-form input {
+    min-height: 42px;
+    padding: 10px 12px;
+    font-size: 1rem;
+    width: 100%;
+  }
+
+  .historico-result-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .historico-result-card {
+    width: 100%;
+    border: 1px solid #dce5ff;
+    border-radius: 16px;
+    padding: 14px;
+    background: linear-gradient(165deg, #ffffff, #f5f8ff);
+    box-shadow: 0 10px 22px rgba(31, 57, 125, 0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .historico-result-card h3 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+  }
+
+  .historico-result-card p {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .historico-empty {
+    border: 1px dashed #c6d4ff;
+    border-radius: 16px;
+    padding: 20px;
+    background: #f8faff;
+    color: var(--muted);
+  }
+
+  .historico-alert {
+    border: 1px solid #f4d587;
+    border-radius: 14px;
+    background: #fff6d8;
+    color: #6a4e00;
+    padding: 12px 14px;
+  }
+
+  .print-page-shell {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  .print-page-break {
+    page-break-before: always;
+    break-before: page;
+    margin-top: 22px;
+  }
+
+  .tableTopo {
+    background: #ffffff;
+    width: 100%;
+    margin: auto;
+    padding: 0;
+    text-align: center;
+    border: solid thin #000;
+    border-radius: 7px;
+    font-family: Verdana, Arial, Helvetica, sans-serif;
+    font-size: 18px;
+  }
+
+  .tableBoletim {
+    background: #eeeeee;
+    width: 100%;
+    margin: auto;
+    padding: 0;
+    text-align: center;
+    border-radius: 7px;
+  }
+
+  .tableBoletim td,
+  .tableBoletim th,
+  .tableTopo td,
+  .tableTopo th {
+    font-family: Verdana, Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    margin: auto;
+    padding: 3px;
+    text-align: center;
+    border-radius: 7px;
+  }
+
+  .tableBoletim td,
+  .tableTopo td {
+    background: #ffffff;
+  }
+
+  .tableBoletim th {
+    background: #cccccc;
+    font-weight: bold;
+  }
+
+  .estiloTituloCarteirinha {
+    font-family: Verdana, Arial, Helvetica, sans-serif;
+    font-size: 20px;
+    font-weight: bold;
+    text-align: left;
+  }
+
+  .estiloSubTituloCarteirinha {
+    font-family: Verdana, Arial, Helvetica, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  .boletim-print-logo {
+    height: 90px;
+    width: auto;
+  }
+
+  .historico-ano-header {
+    margin: 12px 0 6px;
+    font-weight: 700;
+    color: #1c2f64;
+  }
+
+  .boletim-materia-cell {
+    text-align: left !important;
+    font-weight: bold;
+  }
+
+  .historico-doc {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #111;
+  }
+
+  .historico-doc-title {
+    margin: 10px 0 8px;
+    text-align: center;
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+  }
+
+  .historico-section-title {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    background: #d5d5d5;
+    border: 1px solid #111;
+    padding: 2px 6px;
+    text-transform: uppercase;
+  }
+
+  .historico-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 2px;
+  }
+
+  .historico-info-table th,
+  .historico-info-table td {
+    border: 1px solid #111;
+    padding: 4px 6px;
+    font-size: 11px;
+    text-align: left;
+  }
+
+  .historico-info-table th {
+    width: 150px;
+    background: #efefef;
+    font-weight: 700;
+  }
+
+  .historico-main-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+  }
+
+  .historico-main-table th,
+  .historico-main-table td {
+    border: 1px solid #111;
+    padding: 4px 5px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .historico-main-table th {
+    background: #d5d5d5;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .historico-main-table .left {
+    text-align: left;
+    min-width: 260px;
+    font-weight: 700;
+  }
+
+  .nota-reprovada {
+    color: #c0392b;
+    font-weight: 700;
+  }
+
+  @media (max-width: 760px) {
+    .historico-filter-form {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<% if (printMode) { %>
+  <div class="print-page-shell">
+    <% if (aviso) { %>
+      <section class="card">
+        <h2>Histórico Escolar</h2>
+        <p class="muted"><%= aviso %></p>
+      </section>
+    <% } else { %>
+      <%
+        const seriesOrdenadas = anosSafe.map(item => Number(item.ano)).filter(Number.isFinite).sort((a, b) => b - a);
+        const turmaLabelPorAno = {};
+        anosSafe.forEach(item => { turmaLabelPorAno[Number(item.ano)] = item.turmaLabel || '-'; });
+        const materiaMap = new Map();
+
+        anosSafe.forEach(anoItem => {
+          (anoItem.materias || []).forEach(materia => {
+            const nome = String(materia.nomeMateria || '').trim();
+            if (!nome) return;
+            if (!materiaMap.has(nome)) materiaMap.set(nome, {});
+            materiaMap.get(nome)[String(anoItem.ano)] = {
+              mediaFinal: materia.mediaFinal || '',
+              situacaoFinal: materia.situacaoFinal || ''
+            };
+          });
+        });
+
+        const materiasHistorico = Array.from(materiaMap.entries())
+          .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+          .map(([nomeMateria, porAno]) => ({ nomeMateria, porAno }));
+
+        const aluno = historicoSafe.aluno || {};
+      %>
+
+      <section class="historico-doc">
+        <table class="tableTopo" border="0">
+          <tr>
+            <td align="center" width="92" valign="baseline">
+              <img src="<%= logoPathSafe %>" alt="Logo do colégio" class="boletim-print-logo" />
+            </td>
+            <td valign="top">
+              <span class="estiloTituloCarteirinha">Centro Educacional Sant'Anna Fortunato</span><br />
+              <span class="estiloSubTituloCarteirinha">Rua Conceição Correa, 411 - Santa Catarina - São Gonçalo</span><br />
+              <span class="estiloSubTituloCarteirinha">Telefones: (21)27239070 / (21)26058449</span>
+            </td>
+          </tr>
+        </table>
+
+        <h1 class="historico-doc-title">HISTÓRICO ESCOLAR - ENSINO FUNDAMENTAL</h1>
+
+        <div class="historico-section-title">Dados da Escola</div>
+        <table class="historico-info-table">
+          <tr>
+            <th>Nome da Escola</th>
+            <td colspan="3">Centro Educacional Sant'Anna Fortunato</td>
+          </tr>
+          <tr>
+            <th>Endereço</th>
+            <td colspan="3">Rua Conceição Correa, 411 - Santa Catarina - São Gonçalo</td>
+          </tr>
+          <tr>
+            <th>Bairro</th>
+            <td>Santa Catarina</td>
+            <th>Município</th>
+            <td>São Gonçalo</td>
+          </tr>
+        </table>
+
+        <div class="historico-section-title">Dados do Estudante</div>
+        <table class="historico-info-table">
+          <tr>
+            <th>Nome Civil</th>
+            <td><%= aluno.nome || 'Não informado' %></td>
+            <th>Matrícula</th>
+            <td><%= aluno.matricula || 'Não informado' %></td>
+          </tr>
+          <tr>
+            <th>Data de Nasc.</th>
+            <td><%= aluno.dataNascimento || 'Não informado' %></td>
+            <th>Documento</th>
+            <td><%= aluno.documento || 'Não informado' %></td>
+          </tr>
+          <tr>
+            <th>Naturalidade</th>
+            <td><%= aluno.naturalidade || 'Não informado' %></td>
+            <th>Nacionalidade</th>
+            <td><%= aluno.nacionalidade || 'Não informado' %></td>
+          </tr>
+          <tr>
+            <th>Cor/Raça</th>
+            <td><%= aluno.cor || 'Não informado' %></td>
+            <th>Estado Civil</th>
+            <td><%= aluno.estadoCivil || 'Não informado' %></td>
+          </tr>
+          <tr>
+            <th>Endereço</th>
+            <td><%= aluno.endereco || 'Não informado' %></td>
+            <th>Bairro</th>
+            <td><%= aluno.bairro || 'Não informado' %></td>
+          </tr>
+          <tr>
+            <th>Cidade</th>
+            <td><%= aluno.cidade || 'Não informado' %></td>
+            <th>Pai / Mãe</th>
+            <td><%= (aluno.pai || 'Não informado') %> / <%= (aluno.mae || 'Não informado') %></td>
+          </tr>
+        </table>
+
+        <table class="historico-main-table">
+          <tr>
+            <th class="left">Série</th>
+            <% seriesOrdenadas.forEach(ano => { %>
+              <th><%= turmaLabelPorAno[ano] || '-' %></th>
+            <% }) %>
+          </tr>
+          <tr>
+            <th class="left">Componentes Curriculares</th>
+            <% seriesOrdenadas.forEach(ano => { %>
+              <th><%= ano %></th>
+            <% }) %>
+          </tr>
+          <% materiasHistorico.forEach(item => { %>
+            <tr>
+              <td class="left"><%= item.nomeMateria %></td>
+              <% seriesOrdenadas.forEach(ano => { %>
+                <% const cell = item.porAno[String(ano)] || {}; %>
+                <% const notaNum = parseFloat(String(cell.mediaFinal || '').replace(',', '.')); %>
+                <% const isRep = !isNaN(notaNum) && notaNum < 5; %>
+                <td class="<%= isRep ? 'nota-reprovada' : '' %>"><%= cell.mediaFinal || '-' %></td>
+              <% }) %>
+            </tr>
+          <% }) %>
+          <tr>
+            <th class="left">Resultado Final</th>
+            <% seriesOrdenadas.forEach(ano => { %>
+              <%
+                const statusList = (anosSafe.find(x => Number(x.ano) === ano) || { materias: [] }).materias || [];
+                const aprovado = statusList.length > 0 && statusList.every(m => String(m.situacaoFinal || '').toLowerCase() === 'aprovado');
+              %>
+              <td class="<%= (statusList.length && !aprovado) ? 'nota-reprovada' : '' %>"><%= statusList.length ? (aprovado ? 'AP' : 'REP') : '-' %></td>
+            <% }) %>
+          </tr>
+        </table>
+      </section>
+    <% } %>
+  </div>
+<% } else { %>
+  <section class="historico-page screen-only">
+    <div>
+      <h2>Histórico Escolar</h2>
+      <p class="muted">Digite o nome do aluno. A busca mostra nome e último ano estudado. Clique em imprimir para abrir o histórico completo.</p>
+    </div>
+
+    <form id="historicoFilterForm" class="historico-filter-form" method="get" action="/historico_escolar">
+      <label>
+        Nome do Aluno:
+        <input
+          id="inputNomeHistorico"
+          type="text"
+          name="nome"
+          value="<%= nomeFiltroSafe %>"
+          placeholder="Comece a digitar o nome"
+          autocomplete="off"
+          list="historicoSugestoes"
+        />
+        <datalist id="historicoSugestoes"></datalist>
+      </label>
+      <div>
+        <button class="btn primary" type="submit"><i class="fa-solid fa-filter"></i> Buscar</button>
+      </div>
+    </form>
+
+    <% if (!nomeFiltroSafe) { %>
+      <div class="historico-empty">Informe o nome para iniciar a busca.</div>
+    <% } else if (!resultadosSafe.length) { %>
+      <div class="historico-empty">Nenhum aluno encontrado para o nome informado.</div>
+    <% } else { %>
+      <div class="historico-result-list">
+        <% resultadosSafe.forEach(item => { %>
+          <article class="historico-result-card">
+            <div>
+              <h3><%= item.nome %></h3>
+              <p>Último ano estudado: <%= item.ultimoAno || '-' %></p>
+            </div>
+            <button class="btn primary btn-imprimir-historico" type="button" data-aluno-id="<%= item.cd_aluno %>">
+              <i class="fa-solid fa-print"></i> Imprimir
+            </button>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+
+  <script>
+    const inputNomeHistorico = document.getElementById('inputNomeHistorico');
+    const datalistHistorico = document.getElementById('historicoSugestoes');
+    const botoesImprimir = Array.from(document.querySelectorAll('.btn-imprimir-historico'));
+    let timerBusca = null;
+
+    function atualizarSugestoes(items) {
+      datalistHistorico.innerHTML = '';
+      items.forEach(item => {
+        const option = document.createElement('option');
+        option.value = item.nome;
+        option.label = `${item.nome} (último ano: ${item.ultimoAno || '-'})`;
+        datalistHistorico.appendChild(option);
+      });
+    }
+
+    async function buscarSugestoes(texto) {
+      const valor = String(texto || '').trim();
+      if (valor.length < 2) {
+        atualizarSugestoes([]);
+        return;
+      }
+
+      try {
+        const response = await fetch(`/historico_escolar/sugestoes?q=${encodeURIComponent(valor)}`);
+        if (!response.ok) return;
+        const items = await response.json();
+        atualizarSugestoes(Array.isArray(items) ? items : []);
+      } catch (error) {
+        console.error('Erro ao carregar sugestões de histórico:', error);
+      }
+    }
+
+    if (inputNomeHistorico) {
+      inputNomeHistorico.addEventListener('input', () => {
+        clearTimeout(timerBusca);
+        timerBusca = setTimeout(() => buscarSugestoes(inputNomeHistorico.value), 180);
+      });
+    }
+
+    botoesImprimir.forEach(button => {
+      button.addEventListener('click', () => {
+        const alunoId = Number(button.dataset.alunoId || 0);
+        if (!alunoId) return;
+        const url = `/historico_escolar?print=1&aluno=${alunoId}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
+    });
+  </script>
+<% } %>
+
+<% if (!printMode) { %>
+<%- include('../layout_end') %>
+<% } else { %>
+</body>
+</html>
+<% } %>

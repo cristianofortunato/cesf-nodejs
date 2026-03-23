@@ -1,0 +1,19 @@
+<%- include('../layout', { title: 'Notas', user: user, body: '' }) %>
+<section>
+  <h2>Notas</h2>
+  <table class="table">
+    <thead><tr><th>ID</th><th>Aluno</th><th>Disciplina</th><th>Nota</th></tr></thead>
+    <tbody>
+      <% notas.forEach(n => { %>
+        <tr>
+          <td><%= n.id %></td>
+          <td><%= n.aluno_id %></td>
+          <td><%= n.disciplina %></td>
+          <td><%= n.valor %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<%- include('../layout_end') %>

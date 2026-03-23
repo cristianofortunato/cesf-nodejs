@@ -1,0 +1,339 @@
+<%- include('../layout', { title: 'turma_materia_professor', user: user, body: '' }) %>
+<section>
+  <h2>turma_materia_professor</h2>
+  <button id="btnNovoTmp" class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Novo</button>
+  <div style="display:flex; gap:14px; margin-top:12px; margin-bottom:12px; flex-wrap:wrap;">
+    <label style="margin:0; max-width:150px;">
+      Ano:
+      <select id="selectAnoTmp" class="form-select">
+        <option value="">Todos</option>
+        <% anos.forEach(a => { %>
+          <option value="<%= a %>" <%= a == anoSelecionado ? 'selected' : '' %>><%= a %></option>
+        <% }) %>
+      </select>
+    </label>
+    <label style="margin:0; max-width:400px;">
+      Turma:
+      <select id="selectTurmaTmp" class="form-select">
+        <option value="">Todas</option>
+        <% turmas.forEach(t => { %>
+          <option value="<%= t['cd_turma'] %>" <%= t['cd_turma'] == turmaSelecionada ? 'selected' : '' %>><%= t['descricao'] %></option>
+        <% }) %>
+      </select>
+    </label>
+  </div>
+  <table class="table">
+    <thead><tr><th>Turma</th><th>Professor</th><th>Ano</th><th>Matéria</th><th>Ações</th></tr></thead>
+    <tbody>
+      <% turma_materia_professor.forEach(r => { %>
+        <tr data-tmp-id="<%= r['cod'] %>">
+          <td><%= r['nome_turma'] %></td>
+          <td><%= r['nome_usuario'] %></td>
+          <td><%= r['ano'] %></td>
+          <td><%= r['nome_materia'] %></td>
+          <td>
+            <div class="action-group">
+              <button class="btn action-btn btn-editar-tmp" type="button" data-id="<%= r['cod'] %>"><i class="fa-solid fa-pen-to-square"></i> Editar</button>
+              <button class="btn danger action-btn btn-excluir-turma-materia-professor" type="button" data-id="<%= r['cod'] %>"><i class="fa-solid fa-trash"></i> Excluir</button>
+            </div>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+
+<div id="tmpFormModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tmpFormModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharTmpFormModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="tmpFormModalTitle">Novo registro</h3>
+    <form id="tmpForm" style="margin-top:12px;">
+      <input type="hidden" id="inputCod" name="cod" />
+      <label for="inputCdTurma">Turma<select id="inputCdTurma" name="cd_turma" required class="form-select"></select></label>
+      <label for="inputCdUsuario">Professor<select id="inputCdUsuario" name="cd_usuario" required class="form-select"></select></label>
+      <label for="inputAno">Ano<input id="inputAno" name="ano" type="number" required class="form-input" /></label>
+      <label for="inputCdMateria">Matéria<select id="inputCdMateria" name="cd_materia" required class="form-select"></select></label>
+      <div style="margin-top:14px;">
+        <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        <button id="btnCancelarTmpForm" class="btn" type="button">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="tmpResultModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tmpResultTitle" hidden>
+  <div class="modal-card" style="max-width:420px; text-align:center;">
+    <button id="btnFecharTmpResultModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="tmpResultTitle"></h3>
+    <p id="tmpResultMessage"></p>
+    <div style="margin-top:14px;">
+      <button id="btnOkTmpResult" class="btn primary" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="tmpDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tmpDeleteModalTitle" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharTmpDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="tmpDeleteModalTitle">Confirmar exclusão</h3>
+    <p>Tem certeza que deseja excluir este registro?</p>
+    <form id="tmpDeleteForm" method="post" action="/turma_materia_professor/0/excluir" class="action-group" style="margin-top:14px;">
+      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+      <button id="btnCancelarTmpDeleteModal" class="btn action-btn" type="button">Cancelar</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  let tmpFormMode = 'novo';
+  let tmpEditId = null;
+  let tmpDados = null;
+
+  const tmpFormModal = document.getElementById('tmpFormModal');
+  const btnFecharTmpFormModal = document.getElementById('btnFecharTmpFormModal');
+  const btnCancelarTmpForm = document.getElementById('btnCancelarTmpForm');
+  const tmpForm = document.getElementById('tmpForm');
+  const tmpFormModalTitle = document.getElementById('tmpFormModalTitle');
+
+  const tmpResultModal = document.getElementById('tmpResultModal');
+  const btnFecharTmpResultModal = document.getElementById('btnFecharTmpResultModal');
+  const btnOkTmpResult = document.getElementById('btnOkTmpResult');
+  const tmpResultTitle = document.getElementById('tmpResultTitle');
+  const tmpResultMessage = document.getElementById('tmpResultMessage');
+
+  async function carregarDados() {
+    if (tmpDados) return;
+    try {
+      const res = await fetch('/turma_materia_professor/dados');
+      tmpDados = await res.json();
+      preencherSelects();
+    } catch (err) {
+      console.error('Erro ao carregar dados:', err);
+    }
+  }
+
+  function preencherSelects() {
+    const selectTurma = document.getElementById('inputCdTurma');
+    const selectUsuario = document.getElementById('inputCdUsuario');
+    const selectMateria = document.getElementById('inputCdMateria');
+
+    selectTurma.innerHTML = '<option value="">Selecione...</option>' + tmpDados.turmas.map(t => `<option value="${t.cd_turma}">${t.descricao}</option>`).join('');
+    selectUsuario.innerHTML = '<option value="">Selecione...</option>' + tmpDados.usuarios.map(u => `<option value="${u.cod}">${u.nome}</option>`).join('');
+    selectMateria.innerHTML = '<option value="">Selecione...</option>' + tmpDados.materias.map(m => `<option value="${m.cd_materia}">${m.dsc_materia}</option>`).join('');
+  }
+
+  function abrirFormNovoModal() {
+    tmpFormMode = 'novo';
+    tmpEditId = null;
+    tmpFormModalTitle.innerText = 'Novo registro';
+    tmpForm.reset();
+    carregarDados().then(() => {
+      preencherSelects();
+      tmpFormModal.hidden = false;
+      document.getElementById('inputCdTurma').focus();
+    });
+  }
+
+  async function abrirFormEditarModal(id) {
+    tmpFormMode = 'editar';
+    tmpEditId = id;
+    tmpFormModalTitle.innerText = 'Editar registro';
+    await carregarDados();
+    preencherSelects();
+    tmpFormModal.hidden = false;
+
+    try {
+      const res = await fetch(`/turma_materia_professor/${id}/editar`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await res.json();
+      if (data.success && data.item) {
+        console.log('Data item recebida:', data.item);
+        
+        // Setar cod
+        document.getElementById('inputCod').value = data.item.cod || '';
+        console.log('Cod setado:', data.item.cod);
+
+        // Setar dropdown de turma
+        const selectTurma = document.getElementById('inputCdTurma');
+        selectTurma.value = String(data.item.cd_turma || '');
+        console.log('Turma - value:', data.item.cd_turma, 'selecionado:', selectTurma.value, 'opção ativa:', selectTurma.options[selectTurma.selectedIndex]?.text);
+
+        // Setar dropdown de professor
+        const selectUsuario = document.getElementById('inputCdUsuario');
+        selectUsuario.value = String(data.item.cd_usuario || '');
+        console.log('Professor - value:', data.item.cd_usuario, 'selecionado:', selectUsuario.value);
+
+        // Setar ano
+        document.getElementById('inputAno').value = data.item.ano || '';
+        console.log('Ano setado:', data.item.ano);
+
+        // Setar dropdown de matéria
+        const selectMateria = document.getElementById('inputCdMateria');
+        selectMateria.value = String(data.item.cd_materia || '');
+        console.log('Materia - value:', data.item.cd_materia, 'selecionado:', selectMateria.value);
+      } else {
+        console.error('Erro: data.success ou data.item inválido', data);
+      }
+    } catch (err) {
+      console.error('Erro ao carregar registro:', err);
+    }
+  }
+
+  function fecharFormModal() {
+    tmpFormModal.hidden = true;
+    tmpForm.reset();
+    tmpFormMode = 'novo';
+    tmpEditId = null;
+  }
+
+  function mostrarResultado(success, message) {
+    if (success) {
+      tmpResultTitle.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--success, #22c55e);"></i> Sucesso';
+    } else {
+      tmpResultTitle.innerHTML = '<i class="fa-solid fa-circle-xmark" style="color:var(--danger, #d84545);"></i> Erro';
+    }
+    tmpResultMessage.innerText = message;
+    tmpResultModal.hidden = false;
+  }
+
+  function fecharResultadoModal() {
+    tmpResultModal.hidden = true;
+    location.reload();
+  }
+
+  document.getElementById('btnNovoTmp').addEventListener('click', abrirFormNovoModal);
+  function aplicarFiltros() {
+    const ano = document.getElementById('selectAnoTmp').value;
+    const turma = document.getElementById('selectTurmaTmp').value;
+    let url = '/turma_materia_professor';
+    const params = [];
+    if (ano) params.push(`ano=${encodeURIComponent(ano)}`);
+    if (turma) params.push(`turma=${encodeURIComponent(turma)}`);
+    if (params.length > 0) url += '?' + params.join('&');
+    window.location.href = url;
+  }
+
+  document.getElementById('selectAnoTmp').addEventListener('change', aplicarFiltros);
+  document.getElementById('selectTurmaTmp').addEventListener('change', aplicarFiltros);
+
+  btnFecharTmpFormModal.addEventListener('click', fecharFormModal);
+  btnCancelarTmpForm.addEventListener('click', fecharFormModal);
+
+  tmpForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(tmpForm);
+    const url = tmpFormMode === 'novo' ? '/turma_materia_professor/novo' : `/turma_materia_professor/${tmpEditId}/editar`;
+
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Accept': 'application/json'
+        },
+        body: new URLSearchParams(formData)
+      });
+      const data = await res.json();
+      if (data.success) {
+        fecharFormModal();
+        mostrarResultado(true, data.message);
+      } else {
+        mostrarResultado(false, data.message);
+      }
+    } catch (err) {
+      mostrarResultado(false, 'Erro ao processar a requisição');
+    }
+  });
+
+  btnFecharTmpResultModal.addEventListener('click', fecharResultadoModal);
+  btnOkTmpResult.addEventListener('click', fecharResultadoModal);
+
+  tmpFormModal.addEventListener('click', (event) => {
+    if (event.target === tmpFormModal) fecharFormModal();
+  });
+
+  tmpResultModal.addEventListener('click', (event) => {
+    if (event.target === tmpResultModal) fecharResultadoModal();
+  });
+
+  document.querySelectorAll('.btn-editar-tmp').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      if (!id) return;
+      abrirFormEditarModal(id);
+    });
+  });
+
+  document.addEventListener('click', (event) => {
+    const deleteButton = event.target.closest('.btn-excluir-turma-materia-professor');
+    if (deleteButton && deleteButton.dataset.id) {
+      openTmpDeleteModal(deleteButton.dataset.id);
+      return;
+    }
+
+    const editButton = event.target.closest('.btn-editar-tmp');
+    if (editButton && editButton.dataset.id) {
+      abrirFormEditarModal(editButton.dataset.id);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      if (!tmpResultModal.hidden) { fecharResultadoModal(); return; }
+      if (!tmpFormModal.hidden) { fecharFormModal(); return; }
+      if (!tmpDeleteModal.hidden) { closeTmpDeleteModal(); }
+    }
+  });
+
+  const tmpDeleteModal = document.getElementById('tmpDeleteModal');
+  const tmpDeleteForm = document.getElementById('tmpDeleteForm');
+  const btnFecharTmpDeleteModal = document.getElementById('btnFecharTmpDeleteModal');
+  const btnCancelarTmpDeleteModal = document.getElementById('btnCancelarTmpDeleteModal');
+
+  function openTmpDeleteModal(id) {
+    tmpDeleteForm.action = `/turma_materia_professor/${id}/excluir`;
+    tmpDeleteModal.hidden = false;
+  }
+
+  function closeTmpDeleteModal() {
+    tmpDeleteModal.hidden = true;
+  }
+
+  btnFecharTmpDeleteModal.addEventListener('click', closeTmpDeleteModal);
+  btnCancelarTmpDeleteModal.addEventListener('click', closeTmpDeleteModal);
+
+  tmpDeleteModal.addEventListener('click', (event) => {
+    if (event.target === tmpDeleteModal) closeTmpDeleteModal();
+  });
+</script>
+
+<style>
+  .form-select, .form-input {
+    display: block;
+    width: 100%;
+    height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #d6dffa;
+    border-radius: 11px;
+    background: #fff;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .form-input {
+    cursor: text;
+  }
+  .form-select:focus, .form-input:focus {
+    outline: 2px solid #3a74ff;
+    outline-offset: -1px;
+  }
+</style>
+
+<%- include('../layout_end') %>

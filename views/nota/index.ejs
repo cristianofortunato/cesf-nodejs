@@ -1,0 +1,608 @@
+<%- include('../layout', { title: 'nota', user: user, body: '' }) %>
+<%
+  const turmasSafe = (typeof turmas !== 'undefined' && Array.isArray(turmas)) ? turmas : [];
+  const materiasSafe = (typeof materias !== 'undefined' && Array.isArray(materias)) ? materias : [];
+  const bimestresSafe = (typeof bimestres !== 'undefined' && Array.isArray(bimestres)) ? bimestres : [];
+  const anosSafe = (typeof anos !== 'undefined' && Array.isArray(anos)) ? anos : [];
+  const turmaSelecionadaSafe = (typeof turmaSelecionada !== 'undefined' && turmaSelecionada !== null) ? String(turmaSelecionada) : '';
+  const materiaSelecionadaSafe = (typeof materiaSelecionada !== 'undefined' && materiaSelecionada !== null) ? String(materiaSelecionada) : '';
+  const bimestreSelecionadoSafe = (typeof bimestreSelecionado !== 'undefined' && bimestreSelecionado !== null) ? String(bimestreSelecionado) : '';
+  const anoSelecionadoSafe = (typeof anoSelecionado !== 'undefined' && anoSelecionado !== null) ? String(anoSelecionado) : '';
+  const anoEscolhido = Boolean(anoSelecionadoSafe);
+  const bimestreEscolhido = Boolean(bimestreSelecionadoSafe);
+  const turmaEscolhida = Boolean(turmaSelecionadaSafe);
+  const todosFiltrosSelecionadosSafe = (typeof todosFiltrosSelecionados !== 'undefined')
+    ? Boolean(todosFiltrosSelecionados)
+    : Boolean(turmaSelecionadaSafe && materiaSelecionadaSafe && bimestreSelecionadoSafe && anoSelecionadoSafe);
+%>
+<style>
+  .nota-filtros {
+    margin-top: 12px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(180px, 280px));
+    gap: 10px;
+    align-items: end;
+  }
+
+  .nota-filtros label {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .nota-filtros select {
+    font-size: 1rem;
+    line-height: 1.4;
+    min-height: 42px;
+    padding: 10px 12px;
+  }
+
+  .nota-input,
+  .falta-input {
+    width: 90px;
+    min-height: 34px;
+    padding: 6px 8px;
+    border: 1px solid #d6dffa;
+    border-radius: 9px;
+    font-size: 0.95rem;
+    background: #fff;
+  }
+
+  .aprovada-input {
+    width: 18px;
+    height: 18px;
+    accent-color: #2c5ce4;
+    cursor: pointer;
+  }
+
+  .nota-save-btn {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 12px;
+    margin-right: 0;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .saving-modal-card {
+    max-width: 460px;
+    text-align: center;
+  }
+
+  .saving-spinner {
+    width: 46px;
+    height: 46px;
+    border: 4px solid #d6e2ff;
+    border-top-color: #2c5ce4;
+    border-radius: 50%;
+    margin: 8px auto 12px;
+    animation: spin 0.9s linear infinite;
+  }
+
+  .saving-status-title {
+    margin-bottom: 8px;
+  }
+
+  .saving-status-message {
+    margin-top: 0;
+    margin-bottom: 10px;
+  }
+
+  .saving-status-message.error {
+    background: #ffe7e7;
+    color: #8f1414;
+    border: 1px solid #f4bbbb;
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @media (max-width: 1200px) {
+    .nota-filtros {
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+    }
+  }
+
+  @media (max-width: 700px) {
+    .nota-filtros {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+<section>
+  <h2>nota</h2>
+
+  <div class="nota-filtros">
+    <label>
+      Ano:
+      <select id="selectAnoNota">
+        <option value="">Selecione...</option>
+        <% anosSafe.forEach(a => { %>
+          <option value="<%= a %>" <%= anoSelecionadoSafe === String(a) ? 'selected' : '' %>><%= a %></option>
+        <% }) %>
+      </select>
+    </label>
+
+    <label>
+      Bimestre:
+      <select id="selectBimestreNota" <%= anoEscolhido ? '' : 'disabled' %>>
+        <option value="">Selecione...</option>
+        <% bimestresSafe.forEach(b => { %>
+          <option value="<%= b['cod'] %>" <%= bimestreSelecionadoSafe === String(b['cod']) ? 'selected' : '' %>><%= b['descricao'] %></option>
+        <% }) %>
+      </select>
+    </label>
+
+    <label>
+      Turma:
+      <select id="selectTurmaNota" <%= (anoEscolhido && bimestreEscolhido) ? '' : 'disabled' %>>
+        <option value="">Selecione...</option>
+        <% turmasSafe.forEach(t => { %>
+          <option value="<%= t['cd_turma'] %>" <%= turmaSelecionadaSafe === String(t['cd_turma']) ? 'selected' : '' %>><%= t['descricao'] %></option>
+        <% }) %>
+      </select>
+    </label>
+
+    <label>
+      Matéria:
+      <select id="selectMateriaNota" <%= (anoEscolhido && bimestreEscolhido && turmaEscolhida) ? '' : 'disabled' %>>
+        <option value="">Selecione...</option>
+        <% materiasSafe.forEach(m => { %>
+          <option value="<%= m['cd_materia'] %>" <%= materiaSelecionadaSafe === String(m['cd_materia']) ? 'selected' : '' %>><%= m['dsc_materia'] %></option>
+        <% }) %>
+      </select>
+    </label>
+  </div>
+
+  <small class="muted">Os dados do grid aparecem somente quando Ano, Bimestre, Turma e Matéria estiverem selecionados.</small>
+
+  <form id="notaGridForm" method="post" action="/nota/salvar-lote">
+  <input type="hidden" name="ano_nota" value="<%= anoSelecionadoSafe %>" />
+  <input type="hidden" name="flg_bi" value="<%= bimestreSelecionadoSafe %>" />
+  <input type="hidden" name="cd_turma" value="<%= turmaSelecionadaSafe %>" />
+  <input type="hidden" name="cd_materia" value="<%= materiaSelecionadaSafe %>" />
+
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>Foto</th><th>Diário</th><th>Aluno</th><th>Nota</th><th>Falta</th><th>Aprovada</th></tr></thead>
+    <tbody>
+      <% if (!todosFiltrosSelecionadosSafe) { %>
+        <tr>
+          <td colspan="6" class="muted">Selecione todos os filtros para carregar as notas.</td>
+        </tr>
+      <% } else if (!nota.length) { %>
+        <tr>
+          <td colspan="6" class="muted">Nenhum registro encontrado para os filtros selecionados.</td>
+        </tr>
+      <% } else { %>
+        <% nota.forEach(r => { %>
+          <tr>
+            <td>
+              <input type="hidden" name="cd_nota" value="<%= r['cd_nota'] %>" />
+              <input type="hidden" name="cd_aluno" value="<%= r['cd_aluno'] %>" />
+              <% const rawPhoto = r['foto_aluno'] ? String(r['foto_aluno']).trim() : ''; %>
+              <% let photoSrc = ''; %>
+              <% if (rawPhoto) { %>
+                <% if (rawPhoto.startsWith('data:image') || rawPhoto.startsWith('http://') || rawPhoto.startsWith('https://') || rawPhoto.startsWith('/')) { %>
+                  <% photoSrc = rawPhoto; %>
+                <% } else { %>
+                  <% const fileName = rawPhoto.split('/').pop().split('\\').pop().trim(); %>
+                  <% if (fileName) photoSrc = '/media/fotos/' + encodeURIComponent(fileName); %>
+                <% } %>
+              <% } %>
+
+              <% if (photoSrc) { %>
+                <button
+                  type="button"
+                  class="btn-photo btn-foto-nota"
+                  data-photo-src="<%= photoSrc %>"
+                  data-photo-name="<%= r['nome_aluno'] || 'Aluno' %>"
+                  aria-label="Ampliar foto de <%= r['nome_aluno'] || 'Aluno' %>"
+                  title="Clique para ampliar"
+                >
+                  <img src="<%= photoSrc %>" alt="Foto de <%= r['nome_aluno'] || 'Aluno' %>" class="avatar-thumb" />
+                </button>
+              <% } else { %>
+                <div class="avatar-fallback"><i class="fa-solid fa-user"></i></div>
+              <% } %>
+            </td>
+            <td><%= r['numero_diario'] || '-' %></td>
+            <td><%= r['nome_aluno'] || r['cd_aluno'] %></td>
+            <td>
+              <input
+                class="nota-input"
+                type="text"
+                name="nota"
+                inputmode="decimal"
+                autocomplete="off"
+                value="<%= String(r['nota'] ?? '').replace('.', ',') %>"
+                title="Informe nota de 0 a 10 com 1 casa decimal"
+              />
+            </td>
+            <td>
+              <input
+                class="falta-input"
+                type="number"
+                name="falta"
+                min="0"
+                max="999"
+                step="1"
+                value="<%= (r['falta'] ?? '') %>"
+                title="Informe faltas inteiras de 0 a 999"
+              />
+            </td>
+            <td>
+              <% const aprovadaChecked = (r['flg_aprovada'] === null || r['flg_aprovada'] === undefined || r['flg_aprovada'] === '') ? true : Number(r['flg_aprovada']) === 1; %>
+              <input type="hidden" class="aprovada-hidden" name="flg_aprovada" value="<%= aprovadaChecked ? '1' : '0' %>" />
+              <input
+                class="aprovada-input"
+                type="checkbox"
+                <%= aprovadaChecked ? 'checked' : '' %>
+                title="Aprovada"
+              />
+            </td>
+          </tr>
+        <% }) %>
+      <% } %>
+    </tbody>
+  </table>
+  </div>
+
+  <% if (todosFiltrosSelecionadosSafe && nota.length) { %>
+    <button id="btnSalvarNotas" class="btn primary nota-save-btn" type="button">
+      <i class="fa-solid fa-floppy-disk"></i> Salvar
+    </button>
+  <% } %>
+  </form>
+</section>
+
+<div id="fotoNotaModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="fotoNotaModalTitulo" hidden>
+  <div class="modal-card modal-photo-card">
+    <button id="btnFecharFotoNotaModal" class="modal-close" type="button" aria-label="Fechar foto">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="fotoNotaModalTitulo">Foto do Aluno</h3>
+    <div class="photo-modal-content">
+      <img id="fotoNotaModalImage" class="photo-modal-image" alt="Foto ampliada" />
+    </div>
+  </div>
+</div>
+
+<div id="salvarNotasModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="salvarNotasModalTitulo" hidden>
+  <div class="modal-card" style="max-width:520px;">
+    <button id="btnFecharSalvarNotasModal" class="modal-close" type="button" aria-label="Fechar confirmação de salvamento">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="salvarNotasModalTitulo">Confirmar salvamento</h3>
+    <p>Confirma que deseja salvar as notas informadas ?</p>
+    <div class="action-group" style="margin-top:14px;">
+      <button id="btnConfirmarSalvarNotas" class="btn primary action-btn" type="button"><i class="fa-solid fa-check"></i> Confirmar</button>
+      <button id="btnCancelarSalvarNotas" class="btn action-btn" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="salvandoNotasModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="salvandoNotasModalTitulo" hidden>
+  <div class="modal-card saving-modal-card">
+    <button id="btnFecharSalvandoNotasModal" class="modal-close" type="button" aria-label="Fechar status de salvamento" hidden>
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="salvandoNotasModalTitulo" class="saving-status-title">Salvando notas...</h3>
+    <div id="salvandoNotasSpinner" class="saving-spinner" aria-hidden="true"></div>
+    <p id="salvandoNotasMensagem" class="saving-status-message">Aguarde enquanto as notas informadas são salvas.</p>
+    <div id="salvandoNotasAcoes" class="action-group" style="justify-content:center; margin-top:8px;" hidden>
+      <button id="btnOkSalvandoNotasModal" class="btn" type="button">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const selectTurmaNota = document.getElementById('selectTurmaNota');
+  const selectMateriaNota = document.getElementById('selectMateriaNota');
+  const selectBimestreNota = document.getElementById('selectBimestreNota');
+  const selectAnoNota = document.getElementById('selectAnoNota');
+  const fotoNotaModal = document.getElementById('fotoNotaModal');
+  const btnFecharFotoNotaModal = document.getElementById('btnFecharFotoNotaModal');
+  const fotoNotaModalImage = document.getElementById('fotoNotaModalImage');
+  const notaGridForm = document.getElementById('notaGridForm');
+  const btnSalvarNotas = document.getElementById('btnSalvarNotas');
+  const salvarNotasModal = document.getElementById('salvarNotasModal');
+  const btnFecharSalvarNotasModal = document.getElementById('btnFecharSalvarNotasModal');
+  const btnCancelarSalvarNotas = document.getElementById('btnCancelarSalvarNotas');
+  const btnConfirmarSalvarNotas = document.getElementById('btnConfirmarSalvarNotas');
+  const salvandoNotasModal = document.getElementById('salvandoNotasModal');
+  const btnFecharSalvandoNotasModal = document.getElementById('btnFecharSalvandoNotasModal');
+  const btnOkSalvandoNotasModal = document.getElementById('btnOkSalvandoNotasModal');
+  const salvandoNotasSpinner = document.getElementById('salvandoNotasSpinner');
+  const salvandoNotasMensagem = document.getElementById('salvandoNotasMensagem');
+  const salvandoNotasAcoes = document.getElementById('salvandoNotasAcoes');
+  const salvandoNotasModalTitulo = document.getElementById('salvandoNotasModalTitulo');
+
+  function aplicarFiltrosNota() {
+    const params = new URLSearchParams();
+    if (selectTurmaNota.value) params.set('cd_turma', selectTurmaNota.value);
+    if (selectMateriaNota.value) params.set('cd_materia', selectMateriaNota.value);
+    if (selectBimestreNota.value) params.set('flg_bi', selectBimestreNota.value);
+    if (selectAnoNota.value) params.set('ano_nota', selectAnoNota.value);
+
+    let url = '/nota';
+    const queryString = params.toString();
+    if (queryString) url += `?${queryString}`;
+    window.location.href = url;
+  }
+
+  function normalizarNota(raw) {
+    const original = String(raw ?? '').trim();
+    if (!original) return '';
+
+    const hasSeparator = original.includes(',') || original.includes('.');
+    const normalized = original.replace(',', '.');
+    let num = Number(normalized);
+
+    // Se digitado sem separador, interpreta como décimos apenas quando passar de 10 (85 => 8.5).
+    if (!hasSeparator && /^\d+$/.test(original) && Number(original) > 10) {
+      num = Number(original) / 10;
+    }
+
+    if (Number.isNaN(num)) return '';
+    if (num < 0) num = 0;
+    if (num > 10) num = 10;
+    num = Math.round(num * 10) / 10;
+    return num.toFixed(1).replace('.', ',');
+  }
+
+  function sanitizarNotaParcial(raw) {
+    let text = String(raw ?? '').replace(/\./g, ',').replace(/[^0-9,]/g, '');
+    const firstComma = text.indexOf(',');
+    if (firstComma >= 0) {
+      const before = text.slice(0, firstComma + 1);
+      const after = text.slice(firstComma + 1).replace(/,/g, '').slice(0, 1);
+      text = before + after;
+    }
+    return text;
+  }
+
+  function normalizarFalta(raw) {
+    let num = parseInt(String(raw ?? '').replace(/[^0-9]/g, ''), 10);
+    if (Number.isNaN(num)) return '';
+    if (num < 0) num = 0;
+    if (num > 999) num = 999;
+    return String(num);
+  }
+
+  function navegarComFiltros({ ano = '', bimestre = '', turma = '', materia = '' }) {
+    const params = new URLSearchParams();
+    if (ano) params.set('ano_nota', ano);
+    if (bimestre) params.set('flg_bi', bimestre);
+    if (turma) params.set('cd_turma', turma);
+    if (materia) params.set('cd_materia', materia);
+
+    let url = '/nota';
+    const queryString = params.toString();
+    if (queryString) url += `?${queryString}`;
+    window.location.href = url;
+  }
+
+  selectAnoNota.addEventListener('change', () => {
+    navegarComFiltros({ ano: selectAnoNota.value });
+  });
+
+  selectBimestreNota.addEventListener('change', () => {
+    navegarComFiltros({
+      ano: selectAnoNota.value,
+      bimestre: selectBimestreNota.value
+    });
+  });
+
+  selectTurmaNota.addEventListener('change', () => {
+    navegarComFiltros({
+      ano: selectAnoNota.value,
+      bimestre: selectBimestreNota.value,
+      turma: selectTurmaNota.value
+    });
+  });
+
+  selectMateriaNota.addEventListener('change', () => {
+    navegarComFiltros({
+      ano: selectAnoNota.value,
+      bimestre: selectBimestreNota.value,
+      turma: selectTurmaNota.value,
+      materia: selectMateriaNota.value
+    });
+  });
+
+  document.querySelectorAll('.nota-input').forEach((input) => {
+    input.value = normalizarNota(input.value);
+
+    input.addEventListener('input', () => {
+      input.value = sanitizarNotaParcial(input.value);
+    });
+
+    input.addEventListener('blur', () => {
+      input.value = normalizarNota(input.value);
+    });
+  });
+
+  document.querySelectorAll('.falta-input').forEach((input) => {
+    input.value = normalizarFalta(input.value);
+
+    input.addEventListener('input', () => {
+      input.value = normalizarFalta(input.value);
+    });
+
+    input.addEventListener('blur', () => {
+      input.value = normalizarFalta(input.value);
+    });
+  });
+
+  document.querySelectorAll('.aprovada-input').forEach((checkbox) => {
+    const hidden = checkbox.previousElementSibling;
+    checkbox.addEventListener('change', () => {
+      if (hidden && hidden.classList.contains('aprovada-hidden')) {
+        hidden.value = checkbox.checked ? '1' : '0';
+      }
+    });
+  });
+
+  function abrirSalvarNotasModal() {
+    if (!salvarNotasModal) return;
+    salvarNotasModal.hidden = false;
+  }
+
+  function fecharSalvarNotasModal() {
+    if (!salvarNotasModal) return;
+    salvarNotasModal.hidden = true;
+  }
+
+  function abrirSalvandoNotasModal() {
+    if (!salvandoNotasModal) return;
+    salvandoNotasModal.hidden = false;
+  }
+
+  function fecharSalvandoNotasModal() {
+    if (!salvandoNotasModal) return;
+    salvandoNotasModal.hidden = true;
+  }
+
+  function setEstadoSalvandoNotas(estado, message) {
+    if (!salvandoNotasModal) return;
+
+    if (estado === 'saving') {
+      salvandoNotasModalTitulo.textContent = 'Salvando notas...';
+      salvandoNotasMensagem.textContent = message || 'Aguarde enquanto as notas informadas são salvas.';
+      salvandoNotasMensagem.classList.remove('error');
+      salvandoNotasSpinner.hidden = false;
+      salvandoNotasAcoes.hidden = true;
+      btnFecharSalvandoNotasModal.hidden = true;
+      return;
+    }
+
+    if (estado === 'success') {
+      salvandoNotasModalTitulo.textContent = 'Sucesso';
+      salvandoNotasMensagem.textContent = message || 'Notas salvas com sucesso.';
+      salvandoNotasMensagem.classList.remove('error');
+      salvandoNotasSpinner.hidden = true;
+      salvandoNotasAcoes.hidden = true;
+      btnFecharSalvandoNotasModal.hidden = true;
+      return;
+    }
+
+    salvandoNotasModalTitulo.textContent = 'Falha ao salvar';
+    salvandoNotasMensagem.textContent = message || 'Ocorreu um erro ao salvar as notas.';
+    salvandoNotasMensagem.classList.add('error');
+    salvandoNotasSpinner.hidden = true;
+    salvandoNotasAcoes.hidden = false;
+    btnFecharSalvandoNotasModal.hidden = false;
+  }
+
+  if (btnSalvarNotas) {
+    btnSalvarNotas.addEventListener('click', abrirSalvarNotasModal);
+  }
+
+  if (btnFecharSalvarNotasModal) {
+    btnFecharSalvarNotasModal.addEventListener('click', fecharSalvarNotasModal);
+  }
+
+  if (btnCancelarSalvarNotas) {
+    btnCancelarSalvarNotas.addEventListener('click', fecharSalvarNotasModal);
+  }
+
+  if (btnConfirmarSalvarNotas) {
+    btnConfirmarSalvarNotas.addEventListener('click', async () => {
+      fecharSalvarNotasModal();
+      setEstadoSalvandoNotas('saving');
+      abrirSalvandoNotasModal();
+
+      try {
+        const formData = new FormData(notaGridForm);
+        const body = new URLSearchParams(formData);
+        const response = await fetch(notaGridForm.action, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          body
+        });
+
+        let data = null;
+        try {
+          data = await response.json();
+        } catch (e) {
+          data = null;
+        }
+
+        if (response.ok && data && data.success) {
+          setEstadoSalvandoNotas('success', data.message || 'Notas salvas com sucesso.');
+          setTimeout(() => {
+            fecharSalvandoNotasModal();
+            window.location.reload();
+          }, 2000);
+          return;
+        }
+
+        const errorMessage = (data && data.message)
+          ? data.message
+          : 'Ocorreu um erro ao salvar as notas.';
+        setEstadoSalvandoNotas('error', errorMessage);
+      } catch (error) {
+        setEstadoSalvandoNotas('error', error && error.message ? error.message : 'Erro de comunicação ao salvar as notas.');
+      }
+    });
+  }
+
+  if (salvarNotasModal) {
+    salvarNotasModal.addEventListener('click', (event) => {
+      if (event.target === salvarNotasModal) fecharSalvarNotasModal();
+    });
+  }
+
+  if (btnFecharSalvandoNotasModal) {
+    btnFecharSalvandoNotasModal.addEventListener('click', fecharSalvandoNotasModal);
+  }
+
+  if (btnOkSalvandoNotasModal) {
+    btnOkSalvandoNotasModal.addEventListener('click', fecharSalvandoNotasModal);
+  }
+
+  function abrirFotoNotaModal(src, nome) {
+    fotoNotaModalImage.src = src;
+    fotoNotaModalImage.alt = `Foto ampliada de ${nome || 'Aluno'}`;
+    fotoNotaModal.hidden = false;
+  }
+
+  function fecharFotoNotaModal() {
+    fotoNotaModal.hidden = true;
+    fotoNotaModalImage.removeAttribute('src');
+  }
+
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('.btn-foto-nota');
+    if (!btn) return;
+    const src = btn.dataset.photoSrc;
+    if (!src) return;
+    abrirFotoNotaModal(src, btn.dataset.photoName || 'Aluno');
+  });
+
+  btnFecharFotoNotaModal.addEventListener('click', fecharFotoNotaModal);
+
+  fotoNotaModal.addEventListener('click', (event) => {
+    if (event.target === fotoNotaModal) fecharFotoNotaModal();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && salvarNotasModal && !salvarNotasModal.hidden) {
+      fecharSalvarNotasModal();
+      return;
+    }
+    if (event.key === 'Escape' && salvandoNotasModal && !salvandoNotasModal.hidden && !salvandoNotasAcoes.hidden) {
+      fecharSalvandoNotasModal();
+      return;
+    }
+    if (event.key === 'Escape' && !fotoNotaModal.hidden) fecharFotoNotaModal();
+  });
+</script>
+
+<%- include('../layout_end') %>

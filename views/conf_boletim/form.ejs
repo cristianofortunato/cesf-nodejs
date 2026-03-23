@@ -1,0 +1,20 @@
+<%- include('../layout', { title: item && item['cod'] ? 'Editar conf_boletim' : 'Novo conf_boletim', user: user, body: '' }) %>
+<section class="card">
+  <h2><%= item && item['cod'] ? 'Editar' : 'Novo' %> conf_boletim</h2>
+  <form method="post" action="<%= item && item['cod'] ? '/conf_boletim/' + item['cod'] + '/editar' : '/conf_boletim/novo' %>">
+    <input type="hidden" name="cod" value="<%= item ? item['cod'] : '' %>" />
+    <label>ano<input name="ano" value="<%= item ? item['ano'] : '' %>" /></label>
+    <label>Descrição
+      <select name="cod_controle_nota" required>
+        <option value="">Selecione...</option>
+        <% (bimestres || []).forEach(b => { %>
+          <option value="<%= b['cod'] %>" <%= item && String(item['cod_controle_nota']) === String(b['cod']) ? 'selected' : '' %>><%= b['descricao'] %></option>
+        <% }) %>
+      </select>
+    </label>
+    <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+    <a class="btn" href="/conf_boletim">Cancelar</a>
+  </form>
+</section>
+
+<%- include('../layout_end') %>

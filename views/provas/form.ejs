@@ -1,0 +1,19 @@
+<%- include('../layout', { title: item && item['cod'] ? 'Editar provas' : 'Novo provas', user: user, body: '' }) %>
+<section class="card">
+  <h2><%= item && item['cod'] ? 'Editar' : 'Novo' %> provas</h2>
+  <form method="post" action="<%= item && item['cod'] ? '/provas/' + item['cod'] + '/editar' : '/provas/novo' %>">
+    <label>cod<input name="cod" value="<%= item ? item['cod'] : '' %>" /></label>
+    <label>materia<input name="materia" value="<%= item ? item['materia'] : '' %>" /></label>
+    <label>bimestre<input name="bimestre" value="<%= item ? item['bimestre'] : '' %>" /></label>
+    <label>descricao<input name="descricao" value="<%= item ? item['descricao'] : '' %>" /></label>
+    <label>cod_professor<input name="cod_professor" value="<%= item ? item['cod_professor'] : '' %>" /></label>
+    <label>ano<input name="ano" value="<%= item ? item['ano'] : '' %>" /></label>
+    <label>caminho<input name="caminho" value="<%= item ? item['caminho'] : '' %>" /></label>
+    <label>turma<input name="turma" value="<%= item ? item['turma'] : '' %>" /></label>
+    <label>data<input name="data" value="<%= item ? item['data'] : '' %>" /></label>
+    <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+    <a class="btn" href="/provas">Cancelar</a>
+  </form>
+</section>
+
+<%- include('../layout_end') %>

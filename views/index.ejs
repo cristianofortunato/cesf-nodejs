@@ -1,0 +1,107 @@
+<%- include('layout', { title: 'Início', user: user, body: '' }) %>
+<section>
+  <h2>Bem-vindo, <%= user.username %></h2>
+  <p>Este painel centraliza os principais acessos do sistema escolar.</p>
+
+  <div class="stats-grid">
+    <article class="stat-card">
+      <span class="stat-icon"><i class="fa-solid fa-user-graduate"></i></span>
+      <strong>Alunos</strong>
+      <p>Gerencie cadastros, dados e acompanhamento individual.</p>
+      <a class="btn" href="/alunos">Abrir módulo</a>
+    </article>
+
+    <article class="stat-card">
+      <span class="stat-icon"><i class="fa-solid fa-chalkboard-user"></i></span>
+      <strong>Professores</strong>
+      <p>Consulte e mantenha a base de docentes da instituição.</p>
+      <a class="btn" href="/professores">Abrir módulo</a>
+    </article>
+
+    <article class="stat-card">
+      <span class="stat-icon"><i class="fa-solid fa-square-poll-vertical"></i></span>
+      <strong>Notas</strong>
+      <p>Visualize resultados acadêmicos e lançamentos por período.</p>
+      <a class="btn" href="/notas">Abrir módulo</a>
+    </article>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-head">
+      <h3>Quantidade de Alunos por Turma (últimos 3 anos)</h3>
+      <p>Tabela comparativa com a quantidade de alunos por turma em cada um dos 3 anos mais recentes.</p>
+    </div>
+    <% if (!classComparisonData || classComparisonData.length === 0) { %>
+      <p class="muted">Sem dados por turma para exibir no momento.</p>
+    <% } else { %>
+      <% const years = [...new Set(classComparisonData.map(item => String(item.ano)))].sort(); %>
+      <% const classLabels = [...new Set(classComparisonData.map(item => String(item.turma_label || 'Turma sem identificação')))] %>
+      <% const allValues = classComparisonData.map(item => Number(item.total_alunos || 0)); %>
+      <% const minValue = allValues.length ? Math.min(...allValues) : 0; %>
+      <% const maxValue = allValues.length ? Math.max(...allValues) : 0; %>
+      <% function getHeatStyle(value) {
+           const current = Number(value || 0);
+           const ratio = maxValue === minValue ? 0.5 : (current - minValue) / (maxValue - minValue);
+           const alpha = 0.1 + (ratio * 0.48);
+           const textColor = ratio > 0.6 ? '#ffffff' : '#17306f';
+           return `background: linear-gradient(135deg, rgba(58, 116, 255, ${alpha}), rgba(58, 116, 255, ${Math.max(alpha - 0.08, 0.08)})); color: ${textColor};`;
+         }
+      %>
+      <div class="heatmap-legend" aria-hidden="true">
+        <span>Menor</span>
+        <span class="heatmap-legend-bar"></span>
+        <span>Maior</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table heatmap-table">
+          <thead>
+            <tr>
+              <th>Turma</th>
+              <% years.forEach((year) => { %>
+                <th><%= year %></th>
+              <% }) %>
+            </tr>
+          </thead>
+          <tbody>
+            <% classLabels.forEach((turmaLabel) => { %>
+              <% const rowValues = years.map((year) => {
+                   const row = classComparisonData.find((item) => String(item.ano) === year && String(item.turma_label || 'Turma sem identificação') === turmaLabel);
+                   return row ? Number(row.total_alunos || 0) : 0;
+                 });
+              %>
+              <% const rowMax = rowValues.length ? Math.max(...rowValues) : 0; %>
+              <% const rowMin = rowValues.length ? Math.min(...rowValues) : 0; %>
+              <tr>
+                <td class="heatmap-row-label"><%= turmaLabel %></td>
+                <% years.forEach((year) => { %>
+                  <% const row = classComparisonData.find((item) => String(item.ano) === year && String(item.turma_label || 'Turma sem identificação') === turmaLabel); %>
+                  <% const value = row ? Number(row.total_alunos || 0) : 0; %>
+                  <% const isRowMax = value === rowMax && rowMax !== rowMin; %>
+                  <% const isRowMin = value === rowMin && rowMax !== rowMin; %>
+                  <td>
+                    <span class="heatmap-cell <%= isRowMax ? 'heatmap-cell-max' : '' %> <%= isRowMin ? 'heatmap-cell-min' : '' %>" style="<%= getHeatStyle(value) %>"><%= value %></span>
+                  </td>
+                <% }) %>
+              </tr>
+            <% }) %>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th>Total</th>
+              <% years.forEach((year) => { %>
+                <% const yearTotal = classComparisonData
+                  .filter((item) => String(item.ano) === year)
+                  .reduce((sum, item) => sum + Number(item.total_alunos || 0), 0); %>
+                <th><%= yearTotal %></th>
+              <% }) %>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+
+
+<%- include('layout_end') %>

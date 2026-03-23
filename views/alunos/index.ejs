@@ -1,0 +1,304 @@
+<%- include('../layout', { title: 'Alunos', user: user, body: '' }) %>
+<section>
+  <h2>Alunos</h2>
+  <a class="btn primary" href="/alunos/novo"><i class="fa-solid fa-plus"></i> Novo</a>
+
+  <div class="search-row">
+    <label for="nomeBusca">Pesquisar por nome</label>
+    <div class="search-controls">
+      <input id="nomeBusca" type="text" placeholder="Digite o nome do aluno" autocomplete="off" />
+      <button id="btnBuscar" class="btn" type="button"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button>
+    </div>
+    <small class="muted">A tabela será preenchida somente após a pesquisa.</small>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Foto</th>
+          <th>Nome</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="alunosTableBody"></tbody>
+    </table>
+  </div>
+  <p id="searchStatus" class="muted">Informe um nome para pesquisar.</p>
+</section>
+
+<div id="alunoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+  <div class="modal-card">
+    <button id="btnFecharModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="modalTitulo">Detalhes do Aluno</h3>
+    <div id="modalBody" class="modal-content"></div>
+  </div>
+</div>
+
+<div id="fotoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="fotoModalTitulo" hidden>
+  <div class="modal-card modal-photo-card">
+    <button id="btnFecharFotoModal" class="modal-close" type="button" aria-label="Fechar foto">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="fotoModalTitulo">Foto do Aluno</h3>
+    <div class="photo-modal-content">
+      <img id="fotoModalImage" class="photo-modal-image" alt="Foto ampliada" />
+    </div>
+  </div>
+</div>
+
+<script>
+  const nomeInput = document.getElementById('nomeBusca');
+  const btnBuscar = document.getElementById('btnBuscar');
+  const alunosTableBody = document.getElementById('alunosTableBody');
+  const searchStatus = document.getElementById('searchStatus');
+  const alunoModal = document.getElementById('alunoModal');
+  const btnFecharModal = document.getElementById('btnFecharModal');
+  const modalBody = document.getElementById('modalBody');
+  const fotoModal = document.getElementById('fotoModal');
+  const btnFecharFotoModal = document.getElementById('btnFecharFotoModal');
+  const fotoModalImage = document.getElementById('fotoModalImage');
+
+  // Garante que o modal inicie fechado.
+  alunoModal.hidden = true;
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function resolvePhotoSrc(raw) {
+    if (!raw) return '';
+    const text = String(raw).trim();
+    if (!text) return '';
+    if (text.startsWith('data:image')) return text;
+    if (text.startsWith('http://') || text.startsWith('https://') || text.startsWith('/')) return text;
+
+    // Campo `foto` guarda somente o nome do arquivo (ex.: joao.jpg).
+    const fileName = text.split('/').pop().split('\\').pop().trim();
+    if (!fileName) return '';
+
+    return new URL(`/media/fotos/${encodeURIComponent(fileName)}`, window.location.origin).toString();
+  }
+
+  function buildFotoCell(aluno) {
+    const src = resolvePhotoSrc(aluno.foto);
+    if (!src) {
+      return '<div class="avatar-fallback"><i class="fa-solid fa-user"></i></div>';
+    }
+
+    return `
+      <button
+        type="button"
+        class="btn-photo"
+        data-photo-src="${escapeHtml(src)}"
+        data-photo-name="${escapeHtml(aluno.nome || 'Aluno')}"
+        aria-label="Ampliar foto de ${escapeHtml(aluno.nome || 'Aluno')}"
+        title="Clique para ampliar"
+      >
+        <img src="${escapeHtml(src)}" alt="Foto de ${escapeHtml(aluno.nome || 'Aluno')}" class="avatar-thumb" />
+      </button>
+    `;
+  }
+
+  function renderRows(alunos) {
+    if (!alunos.length) {
+      alunosTableBody.innerHTML = '<tr><td colspan="3" class="muted">Nenhum aluno encontrado.</td></tr>';
+      return;
+    }
+
+    alunosTableBody.innerHTML = alunos.map((aluno) => `
+      <tr>
+        <td>${buildFotoCell(aluno)}</td>
+        <td>${escapeHtml(aluno.nome || '-')}</td>
+        <td>
+          <div class="action-group">
+            <button class="btn btn-view action-btn" type="button" data-id="${escapeHtml(aluno.cod)}"><i class="fa-solid fa-eye"></i> Visualizar</button>
+            <a class="btn action-btn" href="/alunos/${escapeHtml(aluno.cod)}/editar"><i class="fa-solid fa-pen-to-square"></i> Editar</a>
+            <form class="action-form" onsubmit="return confirmDelete(event)" action="/alunos/${escapeHtml(aluno.cod)}/excluir" method="post">
+              <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function formatFieldName(field) {
+    const map = {
+      cod: 'Código',
+      nr_matricula: 'Matrícula',
+      dt_nascimento: 'Data de Nascimento',
+      nome: 'Nome',
+      senha: 'Senha',
+      perfildousuario: 'Perfil do Usuário',
+      foto: 'Foto',
+      sexo: 'Sexo',
+      transferido: 'Transferido',
+      data_transferencia: 'Data de Transferência',
+      nome_pai: 'Nome do Pai',
+      cpf_pai: 'CPF do Pai',
+      ci_pai: 'CI do Pai',
+      nome_mae: 'Nome da Mãe',
+      cpf_mae: 'CPF da Mãe',
+      ci_mae: 'CI da Mãe',
+      endereco: 'Endereço',
+      bairro: 'Bairro',
+      cidade: 'Cidade',
+      telefone1: 'Telefone 1',
+      telefone2: 'Telefone 2',
+      email: 'E-mail',
+      cep: 'CEP',
+      nascimento: 'Nascimento',
+      estado_civil: 'Estado Civil',
+      nacionalidade: 'Nacionalidade',
+      naturalidade: 'Naturalidade',
+      ctps: 'CTPS',
+      ci: 'CI',
+      formacao: 'Formação',
+      grau_instrucao: 'Grau de Instrução',
+      cargo: 'Cargo',
+      saida: 'Saída',
+      admissao: 'Admissão',
+      cpf_responsavel: 'CPF do Responsável',
+      responsavel: 'Responsável',
+      ci_responsavel: 'CI do Responsável',
+      prof_responsavel: 'Profissão do Responsável',
+      numero: 'Número',
+      complemento: 'Complemento',
+      raca: 'Raça'
+    };
+
+    return map[field] || field.replaceAll('_', ' ');
+  }
+
+  function renderModal(aluno) {
+    const fields = Object.entries(aluno || {});
+    if (!fields.length) {
+      modalBody.innerHTML = '<p class="muted">Nenhum dado para exibir.</p>';
+      return;
+    }
+
+    const photoSrc = resolvePhotoSrc(aluno.foto);
+    const fotoBlock = photoSrc
+      ? `<div class="modal-photo-wrap"><img src="${escapeHtml(photoSrc)}" alt="Foto de ${escapeHtml(aluno.nome || 'Aluno')}" class="modal-photo" /></div>`
+      : '';
+
+    const dataItems = fields
+      .filter(([key]) => key !== 'foto')
+      .map(([key, value]) => {
+        let display = value === null || value === undefined || value === '' ? '-' : String(value);
+        if (key === 'senha' && display !== '-') {
+          display = '********';
+        }
+        return `<div class="modal-item"><strong>${escapeHtml(formatFieldName(key))}:</strong><span>${escapeHtml(display)}</span></div>`;
+      })
+      .join('');
+
+    modalBody.innerHTML = `${fotoBlock}<div class="modal-grid">${dataItems}</div>`;
+  }
+
+  async function abrirModal(id) {
+    modalBody.innerHTML = '<p class="muted">Carregando dados...</p>';
+    alunoModal.hidden = false;
+
+    try {
+      const response = await fetch(`/alunos/${id}/detalhes`);
+      if (!response.ok) throw new Error('Falha ao carregar dados do aluno.');
+      const aluno = await response.json();
+      renderModal(aluno);
+    } catch (err) {
+      modalBody.innerHTML = `<p class="error">${escapeHtml(err.message)}</p>`;
+    }
+  }
+
+  function fecharModal() {
+    alunoModal.hidden = true;
+  }
+
+  function abrirFotoModal(src, nome) {
+    fotoModalImage.src = src;
+    fotoModalImage.alt = `Foto ampliada de ${nome || 'Aluno'}`;
+    fotoModal.hidden = false;
+  }
+
+  function fecharFotoModal() {
+    fotoModal.hidden = true;
+    fotoModalImage.removeAttribute('src');
+  }
+
+  async function buscarAlunos() {
+    const nome = nomeInput.value.trim();
+    if (!nome) {
+      alunosTableBody.innerHTML = '';
+      searchStatus.textContent = 'Informe um nome para pesquisar.';
+      return;
+    }
+
+    searchStatus.textContent = 'Buscando...';
+    try {
+      const response = await fetch(`/alunos/buscar?nome=${encodeURIComponent(nome)}`);
+      if (!response.ok) throw new Error('Erro ao consultar alunos.');
+      const alunos = await response.json();
+      renderRows(Array.isArray(alunos) ? alunos : []);
+      searchStatus.textContent = `${Array.isArray(alunos) ? alunos.length : 0} aluno(s) encontrado(s).`;
+    } catch (err) {
+      alunosTableBody.innerHTML = '';
+      searchStatus.textContent = err.message;
+    }
+  }
+
+  btnBuscar.addEventListener('click', buscarAlunos);
+  nomeInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      buscarAlunos();
+    }
+  });
+
+  alunosTableBody.addEventListener('click', (event) => {
+    const photoButton = event.target.closest('.btn-photo');
+    if (photoButton) {
+      const src = photoButton.dataset.photoSrc;
+      const nome = photoButton.dataset.photoName;
+      if (src) abrirFotoModal(src, nome);
+      return;
+    }
+
+    const button = event.target.closest('.btn-view');
+    if (!button) return;
+    const alunoId = button.dataset.id;
+    if (!alunoId) return;
+    abrirModal(alunoId);
+  });
+
+  btnFecharModal.addEventListener('click', fecharModal);
+  btnFecharFotoModal.addEventListener('click', fecharFotoModal);
+  alunoModal.addEventListener('click', (event) => {
+    if (event.target === alunoModal) fecharModal();
+  });
+  fotoModal.addEventListener('click', (event) => {
+    if (event.target === fotoModal) fecharFotoModal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!fotoModal.hidden) {
+      fecharFotoModal();
+      return;
+    }
+    if (!alunoModal.hidden) fecharModal();
+  });
+
+  function confirmDelete(e){
+    if(!confirm('Confirma exclusão deste registro?')){ e.preventDefault(); return false; }
+    return true;
+  }
+</script>
+
+<%- include('../layout_end') %>
