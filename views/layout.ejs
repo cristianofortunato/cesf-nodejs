@@ -20,21 +20,39 @@
         </a>
 
         <nav class="sidebar-nav">
-          <a href="/" class="nav-link"><i class="fa-solid fa-house"></i><span>Dashboard</span></a>
-          <a href="/alunos" class="nav-link"><i class="fa-solid fa-user-graduate"></i><span>Alunos</span></a>
-          <a href="/professores" class="nav-link"><i class="fa-solid fa-chalkboard-user"></i><span>Professores e Funcionários</span></a>
-          <a href="/materia" class="nav-link"><i class="fa-solid fa-book"></i><span>Matérias</span></a>
-          <a href="/turma" class="nav-link"><i class="fa-solid fa-people-group"></i><span>Turmas</span></a>
-          <a href="/turma_materia_professor" class="nav-link"><i class="fa-solid fa-link"></i><span>Turma-Matéria-Professor</span></a>
-          <a href="/turma_ano" class="nav-link"><i class="fa-solid fa-calendar-days"></i><span>Turmas por Ano</span></a>
-          <a href="/nota" class="nav-link"><i class="fa-solid fa-square-poll-vertical"></i><span>Notas</span></a>
-          <a href="/nota_periodo" class="nav-link"><i class="fa-solid fa-calendar-check"></i><span>Nota por Período</span></a>
-          <a href="/impressao_boletim" class="nav-link"><i class="fa-solid fa-print"></i><span>Impressão de Boletim</span></a>
-          <a href="/historico_escolar" class="nav-link"><i class="fa-solid fa-file-lines"></i><span>Histórico Escolar</span></a>
-          <a href="/provas" class="nav-link"><i class="fa-solid fa-file-pen"></i><span>Provas</span></a>
-          <a href="/Bimestre" class="nav-link"><i class="fa-solid fa-hourglass-half"></i><span>Bimestres</span></a>
-          <a href="/conf_boletim" class="nav-link"><i class="fa-solid fa-sliders"></i><span>Config. Boletim</span></a>
-          <a href="/materia_turma" class="nav-link"><i class="fa-solid fa-sitemap"></i><span>Matéria-Turma</span></a>
+          <% const currentRoute = typeof currentPath !== 'undefined' ? currentPath : ''; %>
+          <details class="nav-group" open>
+            <summary><i class="fa-solid fa-users"></i><span>Cadastros</span><i class="fa-solid fa-chevron-down nav-group-chevron"></i></summary>
+            <a href="/alunos" class="nav-link <%= currentRoute.startsWith('/alunos') ? 'is-active' : '' %>"><i class="fa-solid fa-user-graduate"></i><span>Alunos</span></a>
+            <a href="/professores" class="nav-link <%= currentRoute.startsWith('/professores') ? 'is-active' : '' %>"><i class="fa-solid fa-chalkboard-user"></i><span>Professores e Funcionários</span></a>
+            <a href="/materia" class="nav-link <%= currentRoute.startsWith('/materia') ? 'is-active' : '' %>"><i class="fa-solid fa-book"></i><span>Matérias</span></a>
+            <a href="/turma" class="nav-link <%= currentRoute === '/turma' ? 'is-active' : '' %>"><i class="fa-solid fa-people-group"></i><span>Turmas</span></a>
+          </details>
+
+          <details class="nav-group" open>
+            <summary><i class="fa-solid fa-school"></i><span>Vida escolar</span><i class="fa-solid fa-chevron-down nav-group-chevron"></i></summary>
+            <a href="/turma_ano" class="nav-link <%= currentRoute.startsWith('/turma_ano') ? 'is-active' : '' %>"><i class="fa-solid fa-calendar-days"></i><span>Turmas por Ano</span></a>
+            <a href="/turma_materia_professor" class="nav-link <%= currentRoute.startsWith('/turma_materia_professor') ? 'is-active' : '' %>"><i class="fa-solid fa-link"></i><span>Vínculos de Turma</span></a>
+            <a href="/nota" class="nav-link <%= currentRoute.startsWith('/nota') && !currentRoute.startsWith('/nota_aluno') && !currentRoute.startsWith('/nota_periodo') ? 'is-active' : '' %>"><i class="fa-solid fa-square-poll-vertical"></i><span>Notas por Matéria</span></a>
+            <a href="/nota_aluno" class="nav-link <%= currentRoute.startsWith('/nota_aluno') ? 'is-active' : '' %>"><i class="fa-solid fa-table-list"></i><span>Notas por Aluno</span></a>
+            <a href="/nota_periodo" class="nav-link <%= currentRoute.startsWith('/nota_periodo') ? 'is-active' : '' %>"><i class="fa-solid fa-calendar-check"></i><span>Notas por Período</span></a>
+            <a href="/provas" class="nav-link <%= currentRoute.startsWith('/provas') ? 'is-active' : '' %>"><i class="fa-solid fa-file-pen"></i><span>Provas</span></a>
+          </details>
+
+          <details class="nav-group" open>
+            <summary><i class="fa-solid fa-print"></i><span>Documentos</span><i class="fa-solid fa-chevron-down nav-group-chevron"></i></summary>
+            <a href="/impressao_boletim" class="nav-link <%= currentRoute.startsWith('/impressao_boletim') ? 'is-active' : '' %>"><i class="fa-solid fa-file-invoice"></i><span>Boletim</span></a>
+            <a href="/historico_escolar" class="nav-link <%= currentRoute.startsWith('/historico_escolar') ? 'is-active' : '' %>"><i class="fa-solid fa-file-lines"></i><span>Histórico Escolar</span></a>
+            <a href="/mapao" class="nav-link <%= currentRoute.startsWith('/mapao') ? 'is-active' : '' %>"><i class="fa-solid fa-table-cells"></i><span>Mapão</span></a>
+            <a href="/ficha_individual" class="nav-link <%= currentRoute.startsWith('/ficha_individual') ? 'is-active' : '' %>"><i class="fa-solid fa-address-card"></i><span>Ficha Individual</span></a>
+          </details>
+
+          <details class="nav-group">
+            <summary><i class="fa-solid fa-gear"></i><span>Administração</span><i class="fa-solid fa-chevron-down nav-group-chevron"></i></summary>
+            <a href="/financeiro" class="nav-link <%= currentRoute.startsWith('/financeiro') ? 'is-active' : '' %>"><i class="fa-solid fa-wallet"></i><span>Financeiro</span></a>
+            <a href="/Bimestre" class="nav-link <%= currentRoute.startsWith('/Bimestre') ? 'is-active' : '' %>"><i class="fa-solid fa-hourglass-half"></i><span>Bimestres</span></a>
+            <a href="/conf_boletim" class="nav-link <%= currentRoute.startsWith('/conf_boletim') ? 'is-active' : '' %>"><i class="fa-solid fa-sliders"></i><span>Config. Boletim</span></a>
+          </details>
         </nav>
 
         <div class="sidebar-footer">

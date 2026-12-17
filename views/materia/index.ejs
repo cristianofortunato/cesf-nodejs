@@ -4,11 +4,12 @@
   <a class="btn primary" href="/materia/novo"><i class="fa-solid fa-plus"></i> Novo</a>
   <div class="table-wrap">
     <table class="table materia-grid">
-      <thead><tr><th>Nome</th><th>Ações</th></tr></thead>
+      <thead><tr><th>Nome</th><th>Ordem</th><th>Ações</th></tr></thead>
       <tbody>
         <% materia.forEach(r => { %>
           <tr data-materia-id="<%= r['cd_materia'] %>">
             <td><%= r['dsc_materia'] %></td>
+            <td><%= r['ordem'] ?? '' %></td>
             <td>
               <div class="action-group">
                 <button
@@ -16,6 +17,7 @@
                   type="button"
                   data-id="<%= r['cd_materia'] %>"
                   data-nome="<%= r['dsc_materia'] %>"
+                  data-ordem="<%= r['ordem'] %>"
                 >
                   <i class="fa-solid fa-pen-to-square"></i> Editar
                 </button>
@@ -64,6 +66,7 @@
     <h3 id="materiaModalTitulo">Editar Matéria</h3>
     <form id="materiaEditForm" method="post" action="">
       <label>Nome<input id="materiaNomeInput" name="dsc_materia" type="text" maxlength="50" required /></label>
+      <label>Ordem<input id="materiaOrdemInput" name="ordem" type="number" step="1" required /></label>
       <div style="margin-top:14px">
         <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
         <button id="btnCancelarMateriaModal" class="btn" type="button">Cancelar</button>
@@ -138,10 +141,12 @@
   const btnCancelarMateriaModal = document.getElementById('btnCancelarMateriaModal');
   const materiaEditForm = document.getElementById('materiaEditForm');
   const materiaNomeInput = document.getElementById('materiaNomeInput');
+  const materiaOrdemInput = document.getElementById('materiaOrdemInput');
 
-  function openMateriaModal(id, nome) {
+  function openMateriaModal(id, nome, ordem) {
     materiaEditForm.action = `/materia/${encodeURIComponent(String(id))}/editar`;
     materiaNomeInput.value = nome || '';
+    materiaOrdemInput.value = ordem || ordem === 0 ? ordem : '';
     materiaModal.hidden = false;
     materiaNomeInput.focus();
     materiaNomeInput.select();
@@ -151,14 +156,16 @@
     materiaModal.hidden = true;
     materiaEditForm.action = '';
     materiaNomeInput.value = '';
+    materiaOrdemInput.value = '';
   }
 
   document.querySelectorAll('.btn-edit').forEach((btn) => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.id;
       const nome = btn.dataset.nome;
+      const ordem = btn.dataset.ordem;
       if (!id) return;
-      openMateriaModal(id, nome);
+      openMateriaModal(id, nome, ordem);
     });
   });
 
@@ -180,7 +187,7 @@
 
     const editButton = event.target.closest('.btn-edit');
     if (editButton && editButton.dataset.id) {
-      openMateriaModal(editButton.dataset.id, editButton.dataset.nome);
+      openMateriaModal(editButton.dataset.id, editButton.dataset.nome, editButton.dataset.ordem);
     }
   });
 

@@ -1,74 +1,403 @@
-<%- include('../layout', { title: 'nota_periodo', user: user, body: '' }) %>
+<%- include('../layout', { title: 'Nota por Período', user: user, body: '' }) %>
+<%
+  const anosSafe = Array.isArray(anos) ? anos : [];
+  const periodosSafe = Array.isArray(periodos) ? periodos : [];
+  const anoSelecionadoSafe = anoSelecionado ? String(anoSelecionado) : '';
+%>
+<style>
+  .nota-periodo-filtros {
+    display: grid;
+    grid-template-columns: minmax(180px, 260px) auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 14px;
+  }
+
+  .nota-periodo-filtros label {
+    margin: 0;
+  }
+
+  .nota-periodo-filtros select,
+  .nota-periodo-date {
+    min-height: 42px;
+    padding: 10px 12px;
+    font-size: 1rem;
+  }
+
+  .nota-periodo-date {
+    width: 100%;
+    min-width: 180px;
+  }
+
+  .nota-periodo-periodo {
+    font-weight: 700;
+    color: #20376d;
+  }
+
+  .nota-periodo-days {
+    font-size: 0.95rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .nota-periodo-days.invalid {
+    color: #b02a2a;
+    font-weight: 700;
+  }
+
+  .nota-periodo-save {
+    margin-top: 12px;
+  }
+
+  .saving-modal-card {
+    max-width: 460px;
+    text-align: center;
+  }
+
+  .saving-spinner {
+    width: 46px;
+    height: 46px;
+    border: 4px solid #d6e2ff;
+    border-top-color: #2c5ce4;
+    border-radius: 50%;
+    margin: 8px auto 12px;
+    animation: spin 0.9s linear infinite;
+  }
+
+  .saving-status-title {
+    margin-bottom: 8px;
+  }
+
+  .saving-status-message {
+    margin-top: 0;
+    margin-bottom: 10px;
+  }
+
+  .saving-status-message.error {
+    background: #ffe7e7;
+    color: #8f1414;
+    border: 1px solid #f4bbbb;
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @media (max-width: 720px) {
+    .nota-periodo-filtros {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
 <section>
-  <h2>nota_periodo</h2>
-  <a class="btn primary" href="/nota_periodo/novo"><i class="fa-solid fa-plus"></i> Novo</a>
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>cd_nota_periodo</th><th>flg_bi</th><th>dt_inicio</th><th>dt_termino</th><th>Ações</th></tr></thead>
-      <tbody>
-        <% nota_periodo.forEach(r => { %>
-          <tr>
-            <td><%= r['cd_nota_periodo'] %></td>
-            <td><%= r['flg_bi'] %></td>
-            <td><%= r['dt_inicio'] %></td>
-            <td><%= r['dt_termino'] %></td>
-            <td>
-              <div class="action-group">
-                <a class="btn action-btn" href="/nota_periodo/<%= r['cd_nota_periodo'] %>"><i class="fa-solid fa-eye"></i> Visualizar</a>
-                <a class="btn action-btn" href="/nota_periodo/<%= r['cd_nota_periodo'] %>/editar"><i class="fa-solid fa-pen-to-square"></i> Editar</a>
-                <button class="btn danger action-btn btn-excluir-nota-periodo" type="button" data-id="<%= r['cd_nota_periodo'] %>"><i class="fa-solid fa-trash"></i> Excluir</button>
-              </div>
-            </td>
-          </tr>
+  <h2>Nota por Período</h2>
+  <p class="muted">Selecione o ano para carregar automaticamente os períodos configurados. Informe início e fim de cada período; a tela calcula apenas os dias úteis, de segunda a sexta.</p>
+
+  <form id="notaPeriodoAnoForm" class="nota-periodo-filtros" method="get" action="/nota_periodo">
+    <label>
+      Ano:
+      <select id="selectAnoNotaPeriodo" name="ano">
+        <% anosSafe.forEach(anoItem => { %>
+          <option value="<%= anoItem %>" <%= anoSelecionadoSafe === String(anoItem) ? 'selected' : '' %>><%= anoItem %></option>
         <% }) %>
-      </tbody>
-    </table>
-  </div>
+      </select>
+    </label>
+    <div>
+      <button class="btn" type="submit"><i class="fa-solid fa-filter"></i> Carregar</button>
+    </div>
+  </form>
+
+  <% if (!anoSelecionadoSafe) { %>
+    <div class="historico-empty">Nenhum ano configurado em Config. Boletim.</div>
+  <% } else { %>
+    <form id="notaPeriodoGridForm" method="post" action="/nota_periodo/salvar-lote">
+      <input type="hidden" name="ano" value="<%= anoSelecionadoSafe %>" />
+
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Período</th><th>Início</th><th>Fim</th><th>Dias úteis</th></tr>
+          </thead>
+          <tbody>
+            <% if (!periodosSafe.length) { %>
+              <tr>
+                <td colspan="4" class="muted">Nenhum período configurado para este ano.</td>
+              </tr>
+            <% } %>
+            <% periodosSafe.forEach(periodo => { %>
+              <tr>
+                <td>
+                  <input type="hidden" name="cd_nota_periodo" value="<%= periodo.cd_nota_periodo || '' %>" />
+                  <input type="hidden" name="flg_bi" value="<%= periodo.flg_bi %>" />
+                  <span class="nota-periodo-periodo"><%= periodo.descricao %></span>
+                </td>
+                <td>
+                  <input
+                    class="nota-periodo-date js-nota-periodo-start"
+                    type="date"
+                    name="dt_inicio"
+                    value="<%= periodo.dt_inicio || '' %>"
+                    min="<%= anoSelecionadoSafe ? `${anoSelecionadoSafe}-01-01` : '' %>"
+                    max="<%= anoSelecionadoSafe ? `${anoSelecionadoSafe}-12-31` : '' %>"
+                  />
+                </td>
+                <td>
+                  <input
+                    class="nota-periodo-date js-nota-periodo-end"
+                    type="date"
+                    name="dt_termino"
+                    value="<%= periodo.dt_termino || '' %>"
+                    min="<%= anoSelecionadoSafe ? `${anoSelecionadoSafe}-01-01` : '' %>"
+                    max="<%= anoSelecionadoSafe ? `${anoSelecionadoSafe}-12-31` : '' %>"
+                  />
+                </td>
+                <td>
+                  <span class="nota-periodo-days js-nota-periodo-days" data-initial-days="<%= periodo.dias_uteis ?? '' %>">
+                    <%= periodo.dias_uteis === null || periodo.dias_uteis === undefined ? 'Selecione as datas' : `${periodo.dias_uteis} dia(s) útil(eis)` %>
+                  </span>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if (periodosSafe.length) { %>
+        <button id="btnSalvarNotaPeriodo" class="btn primary nota-periodo-save" type="button"><i class="fa-solid fa-floppy-disk"></i> Salvar períodos</button>
+      <% } %>
+    </form>
+  <% } %>
 </section>
 
-<div id="notaPeriodoDeleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="notaPeriodoDeleteModalTitle" hidden>
+<div id="salvarNotaPeriodoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="salvarNotaPeriodoModalTitulo" hidden>
   <div class="modal-card" style="max-width:520px;">
-    <button id="btnFecharNotaPeriodoDeleteModal" class="modal-close" type="button" aria-label="Fechar confirmação de exclusão">
+    <button id="btnFecharSalvarNotaPeriodoModal" class="modal-close" type="button" aria-label="Fechar confirmação de salvamento">
       <i class="fa-solid fa-xmark"></i>
     </button>
-    <h3 id="notaPeriodoDeleteModalTitle">Confirmar exclusão</h3>
-    <p>Tem certeza que deseja excluir este registro?</p>
-    <form id="notaPeriodoDeleteForm" method="post" action="/nota_periodo/0/excluir" class="action-group" style="margin-top:14px;">
-      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
-      <button id="btnCancelarNotaPeriodoDeleteModal" class="btn action-btn" type="button">Cancelar</button>
-    </form>
+    <h3 id="salvarNotaPeriodoModalTitulo">Confirmar salvamento</h3>
+    <p>Confirma que deseja salvar os períodos informados ?</p>
+    <div class="action-group" style="margin-top:14px;">
+      <button id="btnConfirmarSalvarNotaPeriodo" class="btn primary action-btn" type="button"><i class="fa-solid fa-check"></i> Confirmar</button>
+      <button id="btnCancelarSalvarNotaPeriodo" class="btn action-btn" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="salvandoNotaPeriodoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="salvandoNotaPeriodoModalTitulo" hidden>
+  <div class="modal-card saving-modal-card">
+    <button id="btnFecharSalvandoNotaPeriodoModal" class="modal-close" type="button" aria-label="Fechar status de salvamento" hidden>
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="salvandoNotaPeriodoModalTitulo" class="saving-status-title">Salvando períodos...</h3>
+    <div id="salvandoNotaPeriodoSpinner" class="saving-spinner" aria-hidden="true"></div>
+    <p id="salvandoNotaPeriodoMensagem" class="saving-status-message">Aguarde enquanto os períodos informados são salvos.</p>
+    <div id="salvandoNotaPeriodoAcoes" class="action-group" style="justify-content:center; margin-top:8px;" hidden>
+      <button id="btnOkSalvandoNotaPeriodoModal" class="btn" type="button">Fechar</button>
+    </div>
   </div>
 </div>
 
 <script>
-  const notaPeriodoDeleteModal = document.getElementById('notaPeriodoDeleteModal');
-  const notaPeriodoDeleteForm = document.getElementById('notaPeriodoDeleteForm');
-  const btnFecharNotaPeriodoDeleteModal = document.getElementById('btnFecharNotaPeriodoDeleteModal');
-  const btnCancelarNotaPeriodoDeleteModal = document.getElementById('btnCancelarNotaPeriodoDeleteModal');
+  const selectAnoNotaPeriodo = document.getElementById('selectAnoNotaPeriodo');
+  const notaPeriodoAnoForm = document.getElementById('notaPeriodoAnoForm');
+  const notaPeriodoGridForm = document.getElementById('notaPeriodoGridForm');
+  const btnSalvarNotaPeriodo = document.getElementById('btnSalvarNotaPeriodo');
+  const salvarNotaPeriodoModal = document.getElementById('salvarNotaPeriodoModal');
+  const btnFecharSalvarNotaPeriodoModal = document.getElementById('btnFecharSalvarNotaPeriodoModal');
+  const btnCancelarSalvarNotaPeriodo = document.getElementById('btnCancelarSalvarNotaPeriodo');
+  const btnConfirmarSalvarNotaPeriodo = document.getElementById('btnConfirmarSalvarNotaPeriodo');
+  const salvandoNotaPeriodoModal = document.getElementById('salvandoNotaPeriodoModal');
+  const btnFecharSalvandoNotaPeriodoModal = document.getElementById('btnFecharSalvandoNotaPeriodoModal');
+  const btnOkSalvandoNotaPeriodoModal = document.getElementById('btnOkSalvandoNotaPeriodoModal');
+  const salvandoNotaPeriodoSpinner = document.getElementById('salvandoNotaPeriodoSpinner');
+  const salvandoNotaPeriodoMensagem = document.getElementById('salvandoNotaPeriodoMensagem');
+  const salvandoNotaPeriodoAcoes = document.getElementById('salvandoNotaPeriodoAcoes');
+  const salvandoNotaPeriodoModalTitulo = document.getElementById('salvandoNotaPeriodoModalTitulo');
 
-  function openNotaPeriodoDeleteModal(id) {
-    notaPeriodoDeleteForm.action = `/nota_periodo/${id}/excluir`;
-    notaPeriodoDeleteModal.hidden = false;
+  function countBusinessDays(startValue, endValue) {
+    if (!startValue || !endValue) return null;
+
+    const start = new Date(`${startValue}T00:00:00`);
+    const end = new Date(`${endValue}T00:00:00`);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return -1;
+
+    let total = 0;
+    const current = new Date(start);
+    while (current <= end) {
+      const day = current.getDay();
+      if (day >= 1 && day <= 5) total += 1;
+      current.setDate(current.getDate() + 1);
+    }
+    return total;
   }
 
-  function closeNotaPeriodoDeleteModal() {
-    notaPeriodoDeleteModal.hidden = true;
+  function atualizarLinhaDias(row) {
+    const startInput = row.querySelector('.js-nota-periodo-start');
+    const endInput = row.querySelector('.js-nota-periodo-end');
+    const output = row.querySelector('.js-nota-periodo-days');
+    if (!startInput || !endInput || !output) return;
+
+    const days = countBusinessDays(startInput.value, endInput.value);
+    output.classList.remove('invalid');
+
+    if (days === null) {
+      output.textContent = 'Selecione as datas';
+      return;
+    }
+
+    if (days < 0) {
+      output.textContent = 'Período inválido';
+      output.classList.add('invalid');
+      return;
+    }
+
+    output.textContent = `${days} dia(s) útil(eis)`;
   }
 
-  document.addEventListener('click', (event) => {
-    const btn = event.target.closest('.btn-excluir-nota-periodo');
-    if (btn && btn.dataset.id) openNotaPeriodoDeleteModal(btn.dataset.id);
-  });
+  function abrirSalvarNotaPeriodoModal() {
+    if (!salvarNotaPeriodoModal) return;
+    salvarNotaPeriodoModal.hidden = false;
+  }
 
-  btnFecharNotaPeriodoDeleteModal.addEventListener('click', closeNotaPeriodoDeleteModal);
-  btnCancelarNotaPeriodoDeleteModal.addEventListener('click', closeNotaPeriodoDeleteModal);
+  function fecharSalvarNotaPeriodoModal() {
+    if (!salvarNotaPeriodoModal) return;
+    salvarNotaPeriodoModal.hidden = true;
+  }
 
-  notaPeriodoDeleteModal.addEventListener('click', (event) => {
-    if (event.target === notaPeriodoDeleteModal) closeNotaPeriodoDeleteModal();
+  function abrirSalvandoNotaPeriodoModal() {
+    if (!salvandoNotaPeriodoModal) return;
+    salvandoNotaPeriodoModal.hidden = false;
+  }
+
+  function fecharSalvandoNotaPeriodoModal() {
+    if (!salvandoNotaPeriodoModal) return;
+    salvandoNotaPeriodoModal.hidden = true;
+  }
+
+  function setEstadoSalvandoNotaPeriodo(estado, message) {
+    if (!salvandoNotaPeriodoModal) return;
+
+    if (estado === 'saving') {
+      salvandoNotaPeriodoModalTitulo.textContent = 'Salvando períodos...';
+      salvandoNotaPeriodoMensagem.textContent = message || 'Aguarde enquanto os períodos informados são salvos.';
+      salvandoNotaPeriodoMensagem.classList.remove('error');
+      salvandoNotaPeriodoSpinner.hidden = false;
+      salvandoNotaPeriodoAcoes.hidden = true;
+      btnFecharSalvandoNotaPeriodoModal.hidden = true;
+      return;
+    }
+
+    if (estado === 'success') {
+      salvandoNotaPeriodoModalTitulo.textContent = 'Sucesso';
+      salvandoNotaPeriodoMensagem.textContent = message || 'Períodos salvos com sucesso.';
+      salvandoNotaPeriodoMensagem.classList.remove('error');
+      salvandoNotaPeriodoSpinner.hidden = true;
+      salvandoNotaPeriodoAcoes.hidden = true;
+      btnFecharSalvandoNotaPeriodoModal.hidden = true;
+      return;
+    }
+
+    salvandoNotaPeriodoModalTitulo.textContent = 'Falha ao salvar';
+    salvandoNotaPeriodoMensagem.textContent = message || 'Ocorreu um erro ao salvar os períodos.';
+    salvandoNotaPeriodoMensagem.classList.add('error');
+    salvandoNotaPeriodoSpinner.hidden = true;
+    salvandoNotaPeriodoAcoes.hidden = false;
+    btnFecharSalvandoNotaPeriodoModal.hidden = false;
+  }
+
+  if (selectAnoNotaPeriodo && notaPeriodoAnoForm) {
+    selectAnoNotaPeriodo.addEventListener('change', () => notaPeriodoAnoForm.submit());
+  }
+
+  if (btnSalvarNotaPeriodo) {
+    btnSalvarNotaPeriodo.addEventListener('click', abrirSalvarNotaPeriodoModal);
+  }
+
+  if (btnFecharSalvarNotaPeriodoModal) {
+    btnFecharSalvarNotaPeriodoModal.addEventListener('click', fecharSalvarNotaPeriodoModal);
+  }
+
+  if (btnCancelarSalvarNotaPeriodo) {
+    btnCancelarSalvarNotaPeriodo.addEventListener('click', fecharSalvarNotaPeriodoModal);
+  }
+
+  if (btnConfirmarSalvarNotaPeriodo && notaPeriodoGridForm) {
+    btnConfirmarSalvarNotaPeriodo.addEventListener('click', async () => {
+      fecharSalvarNotaPeriodoModal();
+      setEstadoSalvandoNotaPeriodo('saving');
+      abrirSalvandoNotaPeriodoModal();
+
+      try {
+        const formData = new FormData(notaPeriodoGridForm);
+        const body = new URLSearchParams(formData);
+        const response = await fetch(notaPeriodoGridForm.action, {
+          method: 'POST',
+          headers: { 'Accept': 'application/json' },
+          body
+        });
+
+        let data = null;
+        try {
+          data = await response.json();
+        } catch (error) {
+          data = null;
+        }
+
+        if (response.ok && data && data.success) {
+          setEstadoSalvandoNotaPeriodo('success', data.message || 'Períodos salvos com sucesso.');
+          setTimeout(() => {
+            fecharSalvandoNotaPeriodoModal();
+            window.location.reload();
+          }, 2000);
+          return;
+        }
+
+        const errorMessage = (data && data.message)
+          ? data.message
+          : 'Ocorreu um erro ao salvar os períodos.';
+        setEstadoSalvandoNotaPeriodo('error', errorMessage);
+      } catch (error) {
+        setEstadoSalvandoNotaPeriodo('error', error && error.message ? error.message : 'Erro de comunicação ao salvar os períodos.');
+      }
+    });
+  }
+
+  if (salvarNotaPeriodoModal) {
+    salvarNotaPeriodoModal.addEventListener('click', (event) => {
+      if (event.target === salvarNotaPeriodoModal) fecharSalvarNotaPeriodoModal();
+    });
+  }
+
+  if (btnFecharSalvandoNotaPeriodoModal) {
+    btnFecharSalvandoNotaPeriodoModal.addEventListener('click', fecharSalvandoNotaPeriodoModal);
+  }
+
+  if (btnOkSalvandoNotaPeriodoModal) {
+    btnOkSalvandoNotaPeriodoModal.addEventListener('click', fecharSalvandoNotaPeriodoModal);
+  }
+
+  document.querySelectorAll('.table tbody tr').forEach((row) => {
+    const startInput = row.querySelector('.js-nota-periodo-start');
+    const endInput = row.querySelector('.js-nota-periodo-end');
+    if (!startInput || !endInput) return;
+
+    startInput.addEventListener('change', () => atualizarLinhaDias(row));
+    endInput.addEventListener('change', () => atualizarLinhaDias(row));
+    atualizarLinhaDias(row);
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !notaPeriodoDeleteModal.hidden) closeNotaPeriodoDeleteModal();
+    if (event.key === 'Escape' && salvarNotaPeriodoModal && !salvarNotaPeriodoModal.hidden) {
+      fecharSalvarNotaPeriodoModal();
+      return;
+    }
+    if (event.key === 'Escape' && salvandoNotaPeriodoModal && !salvandoNotaPeriodoModal.hidden && !salvandoNotaPeriodoAcoes.hidden) {
+      fecharSalvandoNotaPeriodoModal();
+    }
   });
 </script>
 

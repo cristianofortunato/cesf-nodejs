@@ -2,6 +2,78 @@
         </main>
       </div>
     </div>
+
+    <div id="globalConfirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="globalConfirmTitle" hidden>
+      <div class="modal-card" style="max-width:520px;">
+        <button id="btnFecharGlobalConfirmModal" class="modal-close" type="button" aria-label="Fechar confirmação">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <h3 id="globalConfirmTitle">Confirmar ação</h3>
+        <p id="globalConfirmMessage">Deseja continuar?</p>
+        <div class="action-group" style="margin-top:14px;">
+          <button id="btnConfirmarGlobalConfirmModal" class="btn danger action-btn" type="button"><i class="fa-solid fa-check"></i> Confirmar</button>
+          <button id="btnCancelarGlobalConfirmModal" class="btn action-btn" type="button">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const modal = document.getElementById('globalConfirmModal');
+        const title = document.getElementById('globalConfirmTitle');
+        const message = document.getElementById('globalConfirmMessage');
+        const btnClose = document.getElementById('btnFecharGlobalConfirmModal');
+        const btnCancel = document.getElementById('btnCancelarGlobalConfirmModal');
+        const btnConfirm = document.getElementById('btnConfirmarGlobalConfirmModal');
+
+        if (!modal || !title || !message || !btnClose || !btnCancel || !btnConfirm) return;
+
+        let pendingForm = null;
+
+        function closeModal() {
+          modal.hidden = true;
+          pendingForm = null;
+        }
+
+        function openModal(form) {
+          pendingForm = form;
+          title.textContent = form.dataset.confirmTitle || 'Confirmar ação';
+          message.textContent = form.dataset.confirmMessage || 'Deseja continuar?';
+          btnConfirm.innerHTML = form.dataset.confirmButtonLabel || '<i class="fa-solid fa-check"></i> Confirmar';
+          modal.hidden = false;
+        }
+
+        document.addEventListener('submit', (event) => {
+          const form = event.target;
+          if (!(form instanceof HTMLFormElement)) return;
+          if (!form.dataset.confirmMessage) return;
+          if (form.dataset.confirmApproved === '1') {
+            delete form.dataset.confirmApproved;
+            return;
+          }
+
+          event.preventDefault();
+          openModal(form);
+        }, true);
+
+        btnConfirm.addEventListener('click', () => {
+          if (!pendingForm) return;
+          pendingForm.dataset.confirmApproved = '1';
+          const formToSubmit = pendingForm;
+          closeModal();
+          formToSubmit.requestSubmit ? formToSubmit.requestSubmit() : formToSubmit.submit();
+        });
+
+        btnClose.addEventListener('click', closeModal);
+        btnCancel.addEventListener('click', closeModal);
+        modal.addEventListener('click', (event) => {
+          if (event.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && !modal.hidden) closeModal();
+        });
+      })();
+    </script>
   <% } else { %>
     </main>
   <% } %>

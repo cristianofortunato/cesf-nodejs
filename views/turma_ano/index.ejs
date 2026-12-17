@@ -63,7 +63,7 @@
         </label>
         <label>
           Diário
-          <input id="turmaAnoDiario" type="text" name="nr_diario" placeholder="Número do diário" />
+          <input id="turmaAnoDiario" type="text" name="nr_diario" placeholder="Número do diário (padrão 0)" />
         </label>
         <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
         <button id="btnCancelarTurmaAnoFormModal" class="btn" type="button">Cancelar</button>
@@ -639,6 +639,10 @@
 
   filtroAno.addEventListener('change', () => {
     carregarTurmas(filtroAno.value);
+  });
+
+  turmaAnoAno.addEventListener('change', () => {
+    carregarTurmas(turmaAnoAno.value);
   });
 
   filtroTurma.addEventListener('change', buscarRegistros);

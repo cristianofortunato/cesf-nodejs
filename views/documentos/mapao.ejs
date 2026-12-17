@@ -1,0 +1,77 @@
+<% if (!printMode) { %>
+<%- include('../layout', { title: 'Mapão', user: user, body: '' }) %>
+<% } else { %>
+<!DOCTYPE html>
+<html lang="pt-br">
+<head><meta charset="utf-8"><title>Mapão</title><link rel="stylesheet" href="/css/style.css"></head>
+<body class="boletim-print-body">
+<% } %>
+<% const ano = options.ano; const turma = options.turma; const turmaTitulo = turmaLabel || turma; %>
+<style>
+  .report-page{display:flex;flex-direction:column;gap:18px}
+  .report-filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+  .report-filters label{min-width:200px}
+  .report-filters select,.report-filters input{width:100%;min-height:42px;padding:10px}
+  .report-table{width:100%;border-collapse:collapse;background:#fff;font-family:Arial,sans-serif;table-layout:auto}
+  .report-table th,.report-table td{border:1px solid #222!important;padding:3px 2px;text-align:center;font-size:10px}
+  .report-table th{background:#e7e7e7;font-weight:700}
+  .report-table th:first-child,.report-table td:first-child{width:35px}
+  .report-table th:nth-child(2),.report-table td:nth-child(2){width:210px;text-align:left;white-space:nowrap}
+  .report-heading{text-align:center;margin-bottom:8px}.report-heading h2{margin:0}.report-heading p{margin:3px 0}
+  .report-empty{padding:18px;background:#fff8df;border:1px solid #e8ce7a}
+  .print-shell{max-width:100%;margin:auto}.mapao-preview{overflow-x:auto;border:1px solid #dbe4ff}
+  .mapao-block{background:#d5d5d5!important;font-size:11px!important}
+  .mapao-subject{font-size:8px!important;line-height:1.05;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;padding:2px 1px!important;width:28px;min-width:28px;max-width:28px;height:auto!important}
+  .mapao-note{width:34px;min-width:34px;max-width:34px;padding:2px 1px!important}
+  .mapao-absence{background:#f2f2f2!important}
+  @media print{.screen-only{display:none!important}.boletim-print-body{background:#fff}.mapao-subject{width:24px;min-width:24px;max-width:24px}.mapao-note{width:30px;min-width:30px;max-width:30px}@page{size:landscape;margin:8mm}}
+</style>
+
+<% function renderMapaoTable() { %>
+<table class="report-table">
+  <thead>
+    <tr>
+      <th rowspan="2">Nº</th><th rowspan="2">Nome</th>
+      <% blocks.forEach(block => { %><th colspan="<%= materias.length + 1 %>" class="mapao-block"><%= block.label %></th><% }); %>
+      <th rowspan="2" class="mapao-note">Total</th>
+    </tr>
+    <tr>
+      <% blocks.forEach(() => { %>
+        <% materias.forEach(materia => { %><th class="mapao-subject"><%= materia.dsc_materia %></th><% }); %>
+        <th class="mapao-note">Faltas</th>
+      <% }); %>
+    </tr>
+  </thead>
+  <tbody>
+    <% rows.forEach(row => { %>
+    <tr>
+      <td><%= row.nr_diario || '' %></td><td><%= row.nome %></td>
+      <% row.blocks.forEach(block => { %>
+        <% block.grades.forEach(grade => { %><td class="mapao-note"><%= grade %></td><% }); %>
+        <td class="mapao-note mapao-absence"><%= block.faltas || '' %></td>
+      <% }); %>
+      <td class="mapao-note mapao-absence"><%= row.blocks.reduce((total, block) => total + (Number(block.faltas) || 0), 0) || '' %></td>
+    </tr>
+    <% }); %>
+  </tbody>
+</table>
+<% } %>
+
+<% if (printMode) { %>
+<main class="print-shell">
+  <header class="report-heading"><h2>Mapão</h2><p>Turma: <%= turmaTitulo || '-' %> | Ano: <%= ano || '-' %></p></header>
+  <% if (!rows.length) { %><p class="report-empty">Nenhum aluno encontrado para os filtros informados.</p><% } else { %><% renderMapaoTable(); %><% } %>
+</main>
+<% } else { %>
+<section class="report-page screen-only">
+  <div><h2>Mapão</h2><p class="muted">Visualize as médias e faltas de todos os alunos de uma turma em uma única tabela.</p></div>
+  <form id="mapaoFilterForm" class="report-filters" method="get">
+    <label>Ano<select name="ano" onchange="this.form.submit()"><option value="">Selecione...</option><% anos.forEach(item => { %><option value="<%= item %>" <%= ano === String(item) ? 'selected' : '' %>><%= item %></option><% }); %></select></label>
+    <label>Turma<select name="cd_turma" <%= ano ? '' : 'disabled' %> onchange="this.form.submit()"><option value="">Selecione...</option><% turmas.forEach(item => { %><option value="<%= item.cd_turma %>" <%= turma === String(item.cd_turma) ? 'selected' : '' %>><%= item.descricao || item.serie %></option><% }); %></select></label>
+    <button class="btn primary" type="submit"><i class="fa-solid fa-filter"></i> Filtrar</button>
+    <button class="btn" type="submit" name="print" value="1" formtarget="_blank"><i class="fa-solid fa-print"></i> Imprimir</button>
+  </form>
+  <% if (rows.length) { %><p class="muted"><%= rows.length %> aluno(s) carregado(s).</p><div class="mapao-preview"><% renderMapaoTable(); %></div><% } else { %><p class="report-empty"><%= ano && !turma ? 'Selecione uma turma para carregar o Mapão.' : 'Nenhum aluno encontrado para os filtros informados.' %></p><% } %>
+</section>
+<% } %>
+<% if (!printMode) { %><%- include('../layout_end') %><% } else { %></body></html><% } %>

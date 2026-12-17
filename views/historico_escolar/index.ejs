@@ -17,6 +17,8 @@
   const anosSafe = Array.isArray(historicoSafe.anos) ? historicoSafe.anos : [];
   const nomeFiltroSafe = nomeFiltro ? String(nomeFiltro) : '';
   const logoPathSafe = schoolLogoPath ? String(schoolLogoPath) : '/img/logo.png';
+  const signaturesSafe = typeof signatures !== 'undefined' && signatures ? signatures : {};
+  const observacoesSafe = typeof observacoes !== 'undefined' && observacoes !== null ? String(observacoes).trim() : '';
 %>
 <style>
   .historico-page {
@@ -249,6 +251,238 @@
     font-weight: 700;
   }
 
+  .historico-model-header {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 4px;
+  }
+
+  .historico-model-header td,
+  .historico-model-header th {
+    border: 1px solid #111;
+    padding: 4px 8px;
+    font-size: 11px;
+    vertical-align: top;
+  }
+
+  .historico-logo-cell {
+    width: 98px;
+    text-align: center;
+    vertical-align: middle !important;
+  }
+
+  .historico-school-name {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .historico-school-lines {
+    display: grid;
+    gap: 2px;
+  }
+
+  .historico-student-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 4px;
+  }
+
+  .historico-student-table td {
+    border: 1px solid #111;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .historico-model-title {
+    margin: 2px 0 10px;
+    text-align: center;
+    font-size: 19px;
+    font-weight: 700;
+  }
+
+  .historico-grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .historico-grid-table th,
+  .historico-grid-table td {
+    border: 1px solid #111;
+    padding: 4px 5px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .historico-grid-table th {
+    font-weight: 700;
+    background: #fff;
+  }
+
+  .historico-grid-discipline {
+    width: 34%;
+    text-align: left;
+    font-weight: 700;
+  }
+
+  .historico-grid-ano {
+    width: 4.8%;
+    height: 78px;
+    padding: 0 !important;
+    vertical-align: middle;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .historico-grid-ano-label {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: 9px;
+    line-height: 1;
+    letter-spacing: 0;
+    transform: rotate(-90deg);
+    transform-origin: center center;
+  }
+
+  .historico-grid-observacoes {
+    width: 18%;
+  }
+
+  .historico-grid-observacoes-cell {
+    text-align: left !important;
+    vertical-align: top;
+    white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .historico-grid-observacoes-empty {
+    position: relative;
+    padding: 0 !important;
+  }
+
+  .historico-grid-observacoes-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .historico-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+
+  .historico-modal-backdrop.is-open {
+    display: flex;
+  }
+
+  .historico-modal-dialog {
+    width: 100%;
+    max-width: 620px;
+    background: #ffffff;
+    border: 1px solid #dce5ff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .historico-modal-dialog h3 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .historico-modal-student {
+    margin: 0;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .historico-modal-textarea {
+    width: 100%;
+    min-height: 200px;
+    resize: vertical;
+    padding: 10px 12px;
+    border: 1px solid #c6d4ff;
+    border-radius: 10px;
+    font: inherit;
+  }
+
+  .historico-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .historico-grid-total-row td,
+  .historico-grid-total-row th {
+    font-weight: 700;
+  }
+
+  .historico-registry-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+  }
+
+  .historico-registry-table th,
+  .historico-registry-table td {
+    border: 1px solid #111;
+    padding: 4px 5px;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .historico-registry-table th {
+    font-weight: 700;
+  }
+
+  .historico-signature-row {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 14px;
+  }
+
+  .historico-signature-row td {
+    width: 50%;
+    vertical-align: top;
+    padding: 0 12px;
+  }
+
+  .historico-signature-box {
+    border-top: 1px solid transparent;
+    min-height: 110px;
+    text-align: center;
+    font-size: 11px;
+  }
+
+  .historico-signature-line {
+    margin: 56px auto 6px;
+    width: 82%;
+    border-top: 1px solid #111;
+  }
+
+  .historico-signature-image {
+    display: block;
+    height: 90px;
+    width: auto;
+    max-width: 82%;
+    object-fit: contain;
+    margin: 0 auto 4px;
+  }
+
   @media (max-width: 760px) {
     .historico-filter-form {
       grid-template-columns: 1fr;
@@ -265,17 +499,43 @@
       </section>
     <% } else { %>
       <%
-        const seriesOrdenadas = anosSafe.map(item => Number(item.ano)).filter(Number.isFinite).sort((a, b) => b - a);
-        const turmaLabelPorAno = {};
-        anosSafe.forEach(item => { turmaLabelPorAno[Number(item.ano)] = item.turmaLabel || '-'; });
+        const registrosOrdenados = [...anosSafe]
+          .filter(item => Number.isFinite(Number(item.ano)))
+          .sort((a, b) => Number(a.ano) - Number(b.ano));
+        const colunasHistorico = registrosOrdenados.map(item => ({
+          ano: Number(item.ano),
+          turmaLabel: String(item.turmaLabel || '-').trim() || '-',
+          key: String(item.ano)
+        }));
         const materiaMap = new Map();
+        const schoolData = {
+          nome: "Centro Educacional Sant'Anna Fortunato",
+          endereco: 'Rua Conceição Correa, nº411 - Santa Catarina – São Gonçalo – Rio de Janeiro',
+          mantenedora: "Entidade Mantenedora Centro Educacional Sant'Anna Fortunato Ltda Me",
+          modalidade: 'Educação Infantil - Ensino Fundamental.',
+          portaria: 'Portaria E/COIE – E Nº 1215/2001 D.O. 30/05/2001 ( Educação Infantil – Ensino Fundamental 1º ao 5ºano)',
+          apostila: 'Apostila em 13/03/2002 ( Ensino Fundamental 6º ao 9º ano)',
+          telefones: 'Tels.: 99163-6678 / 2088-7483 / 2723-9070',
+          cnpj: '01.730.984/0001-29',
+          codigoEscola: '33121257',
+          codigoInep: '184973541760',
+          cidade: 'São Gonçalo',
+          estado: 'RJ'
+        };
+        const dataExpedicao = new Date().toLocaleDateString('pt-BR');
 
-        anosSafe.forEach(anoItem => {
+        registrosOrdenados.forEach(anoItem => {
           (anoItem.materias || []).forEach(materia => {
             const nome = String(materia.nomeMateria || '').trim();
             if (!nome) return;
-            if (!materiaMap.has(nome)) materiaMap.set(nome, {});
-            materiaMap.get(nome)[String(anoItem.ano)] = {
+            if (!materiaMap.has(nome)) {
+              materiaMap.set(nome, { ordemMateria: materia.ordemMateria, porAno: {} });
+            }
+            const materiaHistorico = materiaMap.get(nome);
+            if (materia.ordemMateria != null && (materiaHistorico.ordemMateria == null || Number(materia.ordemMateria) < Number(materiaHistorico.ordemMateria))) {
+              materiaHistorico.ordemMateria = materia.ordemMateria;
+            }
+            materiaHistorico.porAno[String(anoItem.ano)] = {
               mediaFinal: materia.mediaFinal || '',
               situacaoFinal: materia.situacaoFinal || ''
             };
@@ -283,119 +543,164 @@
         });
 
         const materiasHistorico = Array.from(materiaMap.entries())
-          .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
-          .map(([nomeMateria, porAno]) => ({ nomeMateria, porAno }));
+          .map(([nomeMateria, dados]) => ({ nomeMateria, ...dados }))
+          .sort((materiaA, materiaB) => {
+            const ordemA = materiaA.ordemMateria == null ? Number.POSITIVE_INFINITY : Number(materiaA.ordemMateria);
+            const ordemB = materiaB.ordemMateria == null ? Number.POSITIVE_INFINITY : Number(materiaB.ordemMateria);
+            return ordemA - ordemB || materiaA.nomeMateria.localeCompare(materiaB.nomeMateria, 'pt-BR');
+          });
 
         const aluno = historicoSafe.aluno || {};
+        const anoLetivoRows = registrosOrdenados.map(item => {
+          const materiasAno = Array.isArray(item.materias) ? item.materias : [];
+          const aprovado = materiasAno.length > 0 && materiasAno.every(m => String(m.situacaoFinal || '').toLowerCase() === 'aprovado');
+          return {
+            ano: Number(item.ano),
+            anoLetivo: item.turmaLabel || '-',
+            estabelecimento: schoolData.nome,
+            cidade: schoolData.cidade,
+            estado: schoolData.estado,
+            cargaHorariaTotal: Number.isFinite(Number(item.cargaHorariaTotal)) ? Number(item.cargaHorariaTotal) : null,
+            resultado: materiasAno.length ? (aprovado ? 'AP' : 'REP') : '-'
+          };
+        });
       %>
 
       <section class="historico-doc">
-        <table class="tableTopo" border="0">
+        <table class="historico-model-header">
           <tr>
-            <td align="center" width="92" valign="baseline">
+            <td class="historico-logo-cell" rowspan="2">
               <img src="<%= logoPathSafe %>" alt="Logo do colégio" class="boletim-print-logo" />
             </td>
-            <td valign="top">
-              <span class="estiloTituloCarteirinha">Centro Educacional Sant'Anna Fortunato</span><br />
-              <span class="estiloSubTituloCarteirinha">Rua Conceição Correa, 411 - Santa Catarina - São Gonçalo</span><br />
-              <span class="estiloSubTituloCarteirinha">Telefones: (21)27239070 / (21)26058449</span>
+            <td>
+              <div class="historico-school-lines">
+                <div class="historico-school-name"><%= schoolData.nome %></div>
+                <div><%= schoolData.endereco %></div>
+                <div><%= schoolData.mantenedora %></div>
+                <div><%= schoolData.modalidade %></div>
+                <div><%= schoolData.portaria %></div>
+                <div><%= schoolData.apostila %></div>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                <span><%= schoolData.telefones %></span>
+                <span>CNPJ :<%= schoolData.cnpj %></span>
+                <span>Código da escola: <%= schoolData.codigoEscola %></span>
+              </div>
             </td>
           </tr>
         </table>
 
-        <h1 class="historico-doc-title">HISTÓRICO ESCOLAR - ENSINO FUNDAMENTAL</h1>
-
-        <div class="historico-section-title">Dados da Escola</div>
-        <table class="historico-info-table">
+        <table class="historico-student-table">
           <tr>
-            <th>Nome da Escola</th>
-            <td colspan="3">Centro Educacional Sant'Anna Fortunato</td>
+            <td style="width:62%;"><strong>NOME DO ALUNO (A):</strong> <%= aluno.nome || 'Não informado' %></td>
+            <td style="width:38%;"><strong>CÓDIGO DO INEP:</strong> <%= schoolData.codigoInep %></td>
           </tr>
           <tr>
-            <th>Endereço</th>
-            <td colspan="3">Rua Conceição Correa, 411 - Santa Catarina - São Gonçalo</td>
+            <td><strong>DATA DE NASCIMENTO:</strong> <%= aluno.dataNascimento || 'Não informado' %></td>
+            <td><strong>CIDADE:</strong> <%= aluno.cidade || schoolData.cidade %></td>
           </tr>
           <tr>
-            <th>Bairro</th>
-            <td>Santa Catarina</td>
-            <th>Município</th>
-            <td>São Gonçalo</td>
+            <td><strong>NOME DO PAI:</strong> <%= aluno.pai || 'Não informado' %></td>
+            <td><strong>NOME DA MÃE:</strong> <%= aluno.mae || 'Não informado' %></td>
           </tr>
         </table>
 
-        <div class="historico-section-title">Dados do Estudante</div>
-        <table class="historico-info-table">
-          <tr>
-            <th>Nome Civil</th>
-            <td><%= aluno.nome || 'Não informado' %></td>
-            <th>Matrícula</th>
-            <td><%= aluno.matricula || 'Não informado' %></td>
-          </tr>
-          <tr>
-            <th>Data de Nasc.</th>
-            <td><%= aluno.dataNascimento || 'Não informado' %></td>
-            <th>Documento</th>
-            <td><%= aluno.documento || 'Não informado' %></td>
-          </tr>
-          <tr>
-            <th>Naturalidade</th>
-            <td><%= aluno.naturalidade || 'Não informado' %></td>
-            <th>Nacionalidade</th>
-            <td><%= aluno.nacionalidade || 'Não informado' %></td>
-          </tr>
-          <tr>
-            <th>Cor/Raça</th>
-            <td><%= aluno.cor || 'Não informado' %></td>
-            <th>Estado Civil</th>
-            <td><%= aluno.estadoCivil || 'Não informado' %></td>
-          </tr>
-          <tr>
-            <th>Endereço</th>
-            <td><%= aluno.endereco || 'Não informado' %></td>
-            <th>Bairro</th>
-            <td><%= aluno.bairro || 'Não informado' %></td>
-          </tr>
-          <tr>
-            <th>Cidade</th>
-            <td><%= aluno.cidade || 'Não informado' %></td>
-            <th>Pai / Mãe</th>
-            <td><%= (aluno.pai || 'Não informado') %> / <%= (aluno.mae || 'Não informado') %></td>
-          </tr>
-        </table>
+        <div class="historico-model-title"><br>HISTÓRICO ESCOLAR<br><br></div>
 
-        <table class="historico-main-table">
+        <table class="historico-grid-table">
           <tr>
-            <th class="left">Série</th>
-            <% seriesOrdenadas.forEach(ano => { %>
-              <th><%= turmaLabelPorAno[ano] || '-' %></th>
+            <th class="historico-grid-discipline">DISCIPLINAS</th>
+            <% colunasHistorico.forEach(coluna => { %>
+              <th class="historico-grid-ano"><span class="historico-grid-ano-label"><%= String(coluna.turmaLabel).toUpperCase() %></span></th>
             <% }) %>
+            <th class="historico-grid-observacoes">OBSERVAÇÕES</th>
           </tr>
-          <tr>
-            <th class="left">Componentes Curriculares</th>
-            <% seriesOrdenadas.forEach(ano => { %>
-              <th><%= ano %></th>
-            <% }) %>
-          </tr>
-          <% materiasHistorico.forEach(item => { %>
+          <% materiasHistorico.forEach((item, index) => { %>
             <tr>
-              <td class="left"><%= item.nomeMateria %></td>
-              <% seriesOrdenadas.forEach(ano => { %>
-                <% const cell = item.porAno[String(ano)] || {}; %>
+              <td class="historico-grid-discipline"><%= item.nomeMateria %></td>
+              <% colunasHistorico.forEach(coluna => { %>
+                <% const cell = item.porAno[coluna.key] || {}; %>
                 <% const notaNum = parseFloat(String(cell.mediaFinal || '').replace(',', '.')); %>
                 <% const isRep = !isNaN(notaNum) && notaNum < 5; %>
                 <td class="<%= isRep ? 'nota-reprovada' : '' %>"><%= cell.mediaFinal || '-' %></td>
               <% }) %>
+              <% if (index === 0) { %>
+                <% if (observacoesSafe) { %>
+                  <td class="historico-grid-observacoes-cell" rowspan="<%= materiasHistorico.length + 2 %>"><%= observacoesSafe %></td>
+                <% } else { %>
+                  <td class="historico-grid-observacoes-cell historico-grid-observacoes-empty" rowspan="<%= materiasHistorico.length + 2 %>"><svg class="historico-grid-observacoes-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="0" x2="100" y2="100" stroke="#111111" stroke-width="1.2" vector-effect="non-scaling-stroke" /></svg></td>
+                <% } %>
+              <% } %>
             </tr>
           <% }) %>
-          <tr>
-            <th class="left">Resultado Final</th>
-            <% seriesOrdenadas.forEach(ano => { %>
-              <%
-                const statusList = (anosSafe.find(x => Number(x.ano) === ano) || { materias: [] }).materias || [];
-                const aprovado = statusList.length > 0 && statusList.every(m => String(m.situacaoFinal || '').toLowerCase() === 'aprovado');
-              %>
-              <td class="<%= (statusList.length && !aprovado) ? 'nota-reprovada' : '' %>"><%= statusList.length ? (aprovado ? 'AP' : 'REP') : '-' %></td>
+          <tr class="historico-grid-total-row">
+            <th class="historico-grid-discipline">Carga Horária</th>
+            <% anoLetivoRows.forEach(item => { %>
+              <td><%= Number.isFinite(Number(item.cargaHorariaTotal)) ? item.cargaHorariaTotal : '-' %></td>
             <% }) %>
+            <% if (materiasHistorico.length === 0) { %>
+              <% if (observacoesSafe) { %>
+                <td class="historico-grid-observacoes-cell" rowspan="2"><%= observacoesSafe %></td>
+              <% } else { %>
+                <td class="historico-grid-observacoes-cell historico-grid-observacoes-empty" rowspan="2"><svg class="historico-grid-observacoes-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="0" x2="100" y2="100" stroke="#111111" stroke-width="1.2" vector-effect="non-scaling-stroke" /></svg></td>
+              <% } %>
+            <% } %>
+          </tr>
+          <tr>
+            <th class="historico-grid-discipline">Resultado</th>
+            <% anoLetivoRows.forEach(item => { %>
+              <td class="<%= item.resultado === 'REP' ? 'nota-reprovada' : '' %>"><%= item.resultado %></td>
+            <% }) %>
+          </tr>
+        </table>
+
+        <table class="historico-registry-table">
+          <tr>
+            <th style="width:10%;">ANO</th>
+            <th style="width:16%;">ANO LETIVO</th>
+            <th>ESTABELECIMENTO</th>
+            <th style="width:18%;">CIDADE</th>
+            <th style="width:12%;">ESTADO</th>
+          </tr>
+          <% anoLetivoRows.forEach(item => { %>
+            <tr>
+              <td><%= item.ano %></td>
+              <td><%= item.anoLetivo %></td>
+              <td><%= item.estabelecimento %></td>
+              <td><%= item.cidade %></td>
+              <td><%= item.estado %></td>
+            </tr>
+          <% }) %>
+        </table>
+
+        <div style="margin-top:18px; font-size:11px; font-weight:700;">EXPEDIDO EM: <%= dataExpedicao %></div>
+
+        <table class="historico-signature-row">
+          <tr>
+            <td>
+              <div class="historico-signature-box">
+                <div class="historico-signature-line"></div>
+                <div><strong>SECRETÁRIO</strong></div>
+                <% if (signaturesSafe.secretary) { %>
+                  <img src="<%= signaturesSafe.secretary %>" alt="Assinatura do secretário" class="historico-signature-image" />
+                <% } %>
+                <!--<div>Secretaria Escolar</div>-->
+              </div>
+            </td>
+            <td>
+              <div class="historico-signature-box">
+                <div class="historico-signature-line"></div>
+                <div><strong>DIRETOR</strong></div>
+                <% if (signaturesSafe.director) { %>
+                  <img src="<%= signaturesSafe.director %>" alt="Assinatura do diretor" class="historico-signature-image" />
+                <% } %>
+                <!--<div>Direção Escolar</div>-->
+              </div>
+            </td>
           </tr>
         </table>
       </section>
@@ -439,7 +744,7 @@
               <h3><%= item.nome %></h3>
               <p>Último ano estudado: <%= item.ultimoAno || '-' %></p>
             </div>
-            <button class="btn primary btn-imprimir-historico" type="button" data-aluno-id="<%= item.cd_aluno %>">
+            <button class="btn primary btn-imprimir-historico" type="button" data-aluno-id="<%= item.cd_aluno %>" data-aluno-nome="<%= item.nome %>">
               <i class="fa-solid fa-print"></i> Imprimir
             </button>
           </article>
@@ -448,11 +753,61 @@
     <% } %>
   </section>
 
+  <div id="modalObservacaoHistorico" class="historico-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalObservacaoTitulo">
+    <div class="historico-modal-dialog">
+      <h3 id="modalObservacaoTitulo">Observações do Histórico Escolar</h3>
+      <p id="modalObservacaoAlunoNome" class="historico-modal-student"></p>
+      <label for="modalObservacaoTextarea">
+        Observações (opcional):
+        <textarea
+          id="modalObservacaoTextarea"
+          class="historico-modal-textarea"
+          placeholder="Digite aqui as observações que devem constar no histórico escolar..."
+        ></textarea>
+      </label>
+      <div class="historico-modal-actions">
+        <button id="btnCancelarObservacaoHistorico" class="btn" type="button">Cancelar</button>
+        <button id="btnConfirmarObservacaoHistorico" class="btn primary" type="button">
+          <i class="fa-solid fa-print"></i> Imprimir Histórico
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const inputNomeHistorico = document.getElementById('inputNomeHistorico');
     const datalistHistorico = document.getElementById('historicoSugestoes');
     const botoesImprimir = Array.from(document.querySelectorAll('.btn-imprimir-historico'));
+    const modalObservacao = document.getElementById('modalObservacaoHistorico');
+    const modalObservacaoAlunoNome = document.getElementById('modalObservacaoAlunoNome');
+    const modalObservacaoTextarea = document.getElementById('modalObservacaoTextarea');
+    const btnCancelarObservacao = document.getElementById('btnCancelarObservacaoHistorico');
+    const btnConfirmarObservacao = document.getElementById('btnConfirmarObservacaoHistorico');
     let timerBusca = null;
+    let alunoSelecionadoId = 0;
+
+    function abrirModalObservacao(alunoId, alunoNome) {
+      alunoSelecionadoId = alunoId;
+      if (modalObservacaoAlunoNome) {
+        modalObservacaoAlunoNome.textContent = alunoNome ? `Aluno(a): ${alunoNome}` : '';
+      }
+      if (modalObservacaoTextarea) {
+        modalObservacaoTextarea.value = '';
+      }
+      if (modalObservacao) {
+        modalObservacao.classList.add('is-open');
+      }
+      if (modalObservacaoTextarea) {
+        modalObservacaoTextarea.focus();
+      }
+    }
+
+    function fecharModalObservacao() {
+      alunoSelecionadoId = 0;
+      if (modalObservacao) {
+        modalObservacao.classList.remove('is-open');
+      }
+    }
 
     function atualizarSugestoes(items) {
       datalistHistorico.innerHTML = '';
@@ -492,10 +847,38 @@
       button.addEventListener('click', () => {
         const alunoId = Number(button.dataset.alunoId || 0);
         if (!alunoId) return;
-        const url = `/historico_escolar?print=1&aluno=${alunoId}`;
-        window.open(url, '_blank', 'noopener,noreferrer');
+        const alunoNome = button.dataset.alunoNome || '';
+        abrirModalObservacao(alunoId, alunoNome);
       });
     });
+
+    if (btnCancelarObservacao) {
+      btnCancelarObservacao.addEventListener('click', fecharModalObservacao);
+    }
+
+    if (modalObservacao) {
+      modalObservacao.addEventListener('click', event => {
+        if (event.target === modalObservacao) {
+          fecharModalObservacao();
+        }
+      });
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && modalObservacao && modalObservacao.classList.contains('is-open')) {
+        fecharModalObservacao();
+      }
+    });
+
+    if (btnConfirmarObservacao) {
+      btnConfirmarObservacao.addEventListener('click', () => {
+        if (!alunoSelecionadoId) return;
+        const observacoes = modalObservacaoTextarea ? modalObservacaoTextarea.value.trim() : '';
+        const url = `/historico_escolar?print=1&aluno=${alunoSelecionadoId}&observacoes=${encodeURIComponent(observacoes)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+        fecharModalObservacao();
+      });
+    }
   </script>
 <% } %>
 

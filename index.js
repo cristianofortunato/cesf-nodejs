@@ -3,6 +3,8 @@ const session = require('express-session');
 const path = require('path');
 const dotenv = require('dotenv');
 const pool = require('./config/db');
+const logger = require('./config/logger');
+const { ensureFinanceiroSchema } = require('./services/financeiro');
 
 dotenv.config();
 
@@ -16,11 +18,34 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Middleware de logging de requisições
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    const logLevel = res.statusCode >= 400 ? 'warn' : 'info';
+    logger[logLevel](`${req.method} ${req.path} - ${res.statusCode} - ${duration}ms`, {
+      method: req.method,
+      path: req.path,
+      status: res.statusCode,
+      duration,
+      ip: req.ip,
+      userId: req.session?.user?.id
+    });
+  });
+  next();
+});
+
 app.use(session({
   secret: process.env.SESSION_SECRET || 'secret',
   resave: false,
   saveUninitialized: false,
 }));
+
+app.use((req, res, next) => {
+  res.locals.currentPath = req.path;
+  next();
+});
 
 // Compatibilidade com sessões antigas: garante que `foto` exista em req.session.user.
 app.use(async (req, res, next) => {
@@ -31,6 +56,10 @@ app.use(async (req, res, next) => {
     const [rows] = await pool.query('SELECT foto FROM usuario WHERE cod = ? LIMIT 1', [user.id]);
     req.session.user.foto = (rows[0] && rows[0].foto) ? rows[0].foto : '';
   } catch (err) {
+    logger.warn('Falha ao carregar foto do usuário', {
+      userId: user.id,
+      error: err.message
+    });
     // Em caso de falha, mantém fluxo normal e apenas usa fallback de avatar.
     req.session.user.foto = '';
   }
@@ -44,11 +73,15 @@ app.use('/', authRoutes);
 
 // Carrega rotas automaticamente
 const fs = require('fs');
-fs.readdirSync(path.join(__dirname, 'routes')).forEach(file => {
-  if(file === 'auth.js') return;
-  const routePath = './routes/' + file;
+const routesDir = path.join(__dirname, 'routes');
+fs.readdirSync(routesDir, { withFileTypes: true }).forEach(entry => {
+  if (!entry.isFile()) return;
+  if (!entry.name.endsWith('.js')) return;
+  if (entry.name === 'auth.js') return;
+
+  const routePath = './routes/' + entry.name;
   const route = require(routePath);
-  const mount = '/' + file.replace('.js','');
+  const mount = '/' + entry.name.replace(/\.js$/, '');
   app.use(mount, route);
 });
 
@@ -102,7 +135,10 @@ app.get('/', async (req, res) => {
       const [classRows] = await connection.query(classComparisonSql);
       classComparisonData = classRows;
     } catch (error) {
-      console.error('Erro ao consultar gráfico por turma:', error.message);
+      logger.error('Erro ao consultar gráfico por turma', {
+        error: error.message,
+        stack: error.stack
+      });
     }
 
     res.render('index', {
@@ -111,7 +147,11 @@ app.get('/', async (req, res) => {
       classComparisonData
     });
   } catch (error) {
-    console.error('Erro ao consultar dados da dashboard:', error.message);
+    logger.error('Erro ao consultar dados da dashboard', {
+      error: error.message,
+      stack: error.stack,
+      userId: req.session?.user?.id
+    });
     res.render('index', {
       user: req.session.user,
       chartData: [],
@@ -122,4 +162,56 @@ app.get('/', async (req, res) => {
   }
 });
 
-app.listen(port, () => console.log(`Server running on http://localhost:${port}`));
+// Middleware de tratamento de erros global
+app.use((err, req, res, next) => {
+  logger.error('Erro não tratado', {
+    error: err.message,
+    stack: err.stack,
+    method: req.method,
+    path: req.path,
+    userId: req.session?.user?.id
+  });
+
+  res.status(err.status || 500).render('error', {
+    error: process.env.NODE_ENV === 'production' ? 'Erro interno do servidor' : err.message
+  });
+});
+
+async function startServer() {
+  try {
+    const dbInfo = await pool.verifyDatabase();
+    await ensureFinanceiroSchema();
+
+    app.listen(port, () => {
+      logger.info('Server iniciado com sucesso', {
+        port,
+        environment: process.env.NODE_ENV || 'development',
+        lokiUrl: process.env.LOKI_URL,
+        dbHost: dbInfo.host,
+        dbPort: dbInfo.port,
+        dbName: dbInfo.database,
+        dbUser: dbInfo.user,
+        mcpHttpPath: '/mcp'
+      });
+    });
+  } catch (error) {
+    logger.error('Falha ao validar conexao/schema do banco na inicializacao', {
+      error: error.message,
+      stack: error.stack,
+      dbHost: process.env.DB_HOST,
+      dbName: process.env.DB_NAME
+    });
+
+    process.exit(1);
+  }
+}
+
+process.on('SIGINT', async () => {
+  process.exit(0);
+});
+
+process.on('SIGTERM', async () => {
+  process.exit(0);
+});
+
+startServer();

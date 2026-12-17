@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
-const bcrypt = require('bcryptjs');
+const { compareStoredPassword } = require('../services/password');
 
 // Página de login
 router.get('/login', (req, res) => {
@@ -19,15 +19,7 @@ router.post('/login', async (req, res) => {
     const user = rows[0];
     if (!user) return res.render('login', { error: 'Usuário ou senha inválidos' });
 
-    let valid = false;
-    const stored = user.senha || '';
-    try {
-      valid = await bcrypt.compare(password, stored);
-    } catch (e) {
-      valid = false;
-    }
-    // fallback para comparação direta (caso senha esteja em texto claro no banco)
-    if (!valid) valid = (password === stored);
+    const valid = await compareStoredPassword(password, user.senha || '');
 
     if (!valid) return res.render('login', { error: 'Usuário ou senha inválidos' });
 

@@ -1,18 +1,33 @@
 const pool = require('../config/db');
 const queries = require('../generated/queries/materia');
 
+function parseOrdem(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return undefined;
+  const ordem = Number(raw);
+  return Number.isInteger(ordem) ? ordem : undefined;
+}
+
 module.exports = {
   list: async (req, res) => {
-    const [rows] = await pool.query('SELECT * FROM ?? LIMIT 200', [queries.table]);
+    const [rows] = await pool.query(
+      'SELECT * FROM ?? ORDER BY (ordem IS NULL), ordem ASC, cd_materia ASC LIMIT 200',
+      [queries.table]
+    );
     res.render('materia/index', { materia: rows, user: req.session.user });
   },
   newForm: (req, res) => {
     res.render('materia/form', { item: {}, user: req.session.user });
   },
   create: async (req, res) => {
-    // montar valores na ordem das colunas (exceto auto_increment)
-    const vals = [req.body['cd_materia'], req.body['dsc_materia']];
-    await pool.query(queries.insert, vals);
+    const ordem = parseOrdem(req.body['ordem']);
+    if (ordem === undefined) {
+      return res.status(400).send('O campo Ordem deve ser um número inteiro.');
+    }
+    await pool.query(
+      'INSERT INTO materia (cd_materia, dsc_materia, ordem) VALUES (?, ?, ?)',
+      [req.body['cd_materia'], req.body['dsc_materia'], ordem]
+    );
     res.redirect('/materia');
   },
   view: async (req, res) => {
@@ -25,15 +40,20 @@ module.exports = {
   },
   update: async (req, res) => {
     const nome = String(req.body['dsc_materia'] || '').trim();
+    const ordem = parseOrdem(req.body['ordem']);
     if (!nome) {
       return res.status(400).send('O campo Nome da matéria é obrigatório.');
+    }
+    if (ordem === undefined) {
+      return res.status(400).send('O campo Ordem deve ser um número inteiro.');
     }
     if (nome.length > 50) {
       return res.status(400).send('O Nome da matéria deve ter no máximo 50 caracteres.');
     }
 
-    await pool.query('UPDATE materia SET dsc_materia = ? WHERE cd_materia = ?', [
+    await pool.query('UPDATE materia SET dsc_materia = ?, ordem = ? WHERE cd_materia = ?', [
       nome,
+      ordem,
       req.params.id
     ]);
     res.redirect('/materia');

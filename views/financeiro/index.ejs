@@ -1,0 +1,1216 @@
+<%- include('../layout', { title: 'Financeiro', user: user, body: '' }) %>
+<style>
+  .financeiro-grid {
+    display: grid;
+    gap: 18px;
+  }
+
+  .financeiro-cards {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+
+  .financeiro-card {
+    border: 1px solid #d6dffa;
+    border-radius: 14px;
+    background: #f8faff;
+    padding: 16px;
+  }
+
+  .financeiro-card strong {
+    display: block;
+    font-size: 1.8rem;
+    color: #243f80;
+    margin-top: 6px;
+  }
+
+  .financeiro-card small {
+    display: block;
+    margin-top: 8px;
+    color: #5f6f98;
+    line-height: 1.35;
+  }
+
+  .financeiro-card-total-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .financeiro-card-total-row strong {
+    margin-top: 0;
+  }
+
+  .financeiro-alert-trigger {
+    min-width: 32px;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff7d6;
+    color: #c58a00;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .financeiro-alert-trigger[hidden] {
+    display: none;
+  }
+
+  .financeiro-missing-list {
+    margin: 14px 0 0;
+    padding-left: 8px;
+    list-style-position: inside;
+    color: #33416a;
+    max-height: 320px;
+    overflow: auto;
+  }
+
+  .financeiro-missing-list li + li {
+    margin-top: 6px;
+  }
+
+  .financeiro-toolbar,
+  .financeiro-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: end;
+  }
+
+  .financeiro-toolbar label,
+  .financeiro-inline-form label {
+    flex: 1 1 180px;
+    margin-bottom: 0;
+  }
+
+  .financeiro-toolbar label.financeiro-filter-compact {
+    flex: 0 0 180px;
+  }
+
+  .financeiro-toolbar label.financeiro-filter-wide {
+    flex: 1 1 280px;
+  }
+
+  .financeiro-toolbar input,
+  .financeiro-toolbar select,
+  .financeiro-inline-form input,
+  .financeiro-inline-form select,
+  .financeiro-modal-grid input,
+  .financeiro-modal-grid select,
+  .financeiro-modal-grid textarea {
+    width: 100%;
+    margin-top: 5px;
+    padding: 10px 12px;
+    border: 1px solid #d6dffa;
+    border-radius: 11px;
+    background: #fff;
+    font-size: 1rem;
+    font-family: inherit;
+    color: #33416a;
+    box-sizing: border-box;
+  }
+
+  .financeiro-toolbar input,
+  .financeiro-toolbar select,
+  .financeiro-inline-form input,
+  .financeiro-inline-form select,
+  .financeiro-modal-grid input,
+  .financeiro-modal-grid select {
+    height: 42px;
+    min-height: 42px;
+  }
+
+  .financeiro-toolbar select,
+  .financeiro-inline-form select,
+  .financeiro-modal-grid select {
+    line-height: 1.2;
+  }
+
+  .financeiro-modal-grid textarea {
+    resize: vertical;
+  }
+
+  .financeiro-section {
+    border: 1px solid #e4ebff;
+    border-radius: 16px;
+    background: #ffffff;
+    padding: 18px;
+    box-shadow: 0 8px 24px rgba(36, 63, 128, 0.06);
+  }
+
+  .financeiro-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .financeiro-section-header h3 {
+    margin: 0;
+  }
+
+  .financeiro-grid .btn {
+    min-height: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+
+  .financeiro-collapsible {
+    padding: 0;
+    overflow: hidden;
+    margin-top: 18px;
+  }
+
+  .financeiro-collapsible-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 700;
+  }
+
+  .financeiro-collapsible-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .financeiro-collapsible-summary::after {
+    content: 'Expandir';
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #5f6f98;
+  }
+
+  .financeiro-collapsible[open] .financeiro-collapsible-summary::after {
+    content: 'Recolher';
+  }
+
+  .financeiro-collapsible-body {
+    padding: 0 18px 18px;
+  }
+
+  .financeiro-flash {
+    padding: 12px 14px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+  }
+
+  .financeiro-flash.success {
+    border: 1px solid #bde7cb;
+    background: #ecfff3;
+    color: #15623a;
+  }
+
+  .financeiro-flash.error {
+    border: 1px solid #f4bbbb;
+    background: #ffe7e7;
+    color: #8f1414;
+  }
+
+  .financeiro-payment-breakdown {
+    margin: 10px 0 14px;
+    padding: 12px 14px;
+    border: 1px solid #dfe7ff;
+    border-radius: 12px;
+    background: #f8faff;
+    color: #42527d;
+    line-height: 1.45;
+  }
+
+  .financeiro-payment-breakdown strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #243f80;
+  }
+
+  .financeiro-payment-options {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .financeiro-payment-option {
+    width: 100%;
+    text-align: left;
+    border: 1px solid #243f80;
+    border-radius: 12px;
+    background: #243f80;
+    padding: 10px 12px;
+    color: #ffffff;
+  }
+
+  .financeiro-payment-option strong {
+    display: block;
+    margin-bottom: 4px;
+    color: #ffffff;
+  }
+
+  .financeiro-payment-option small {
+    display: block;
+    color: rgba(255, 255, 255, 0.82);
+    line-height: 1.35;
+  }
+
+  .financeiro-discount-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .financeiro-badge {
+    border-radius: 999px;
+    padding: 5px 10px;
+    background: #eef3ff;
+    color: #3450a1;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .financeiro-muted {
+    color: #6f7ca0;
+  }
+
+  .financeiro-table-small td,
+  .financeiro-table-small th {
+    vertical-align: top;
+  }
+
+  .financeiro-charges-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .financeiro-charges-table th:nth-child(1),
+  .financeiro-charges-table td:nth-child(1) {
+    width: 24%;
+  }
+
+  .financeiro-charges-table th:nth-child(2),
+  .financeiro-charges-table td:nth-child(2) {
+    width: 14%;
+  }
+
+  .financeiro-charges-table th:nth-child(3),
+  .financeiro-charges-table td:nth-child(3) {
+    width: 8%;
+    white-space: nowrap;
+  }
+
+  .financeiro-charges-table th:nth-child(4),
+  .financeiro-charges-table td:nth-child(4),
+  .financeiro-charges-table th:nth-child(5),
+  .financeiro-charges-table td:nth-child(5),
+  .financeiro-charges-table th:nth-child(6),
+  .financeiro-charges-table td:nth-child(6),
+  .financeiro-charges-table th:nth-child(7),
+  .financeiro-charges-table td:nth-child(7) {
+    width: 11%;
+  }
+
+  .financeiro-charges-table th:nth-child(8),
+  .financeiro-charges-table td:nth-child(8) {
+    width: 10%;
+  }
+
+  .financeiro-charges-table td:nth-child(1) {
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .financeiro-charges-table td:nth-child(4),
+  .financeiro-charges-table td:nth-child(6),
+  .financeiro-charges-table td:nth-child(7),
+  .financeiro-charges-table td:nth-child(8) {
+    white-space: nowrap;
+  }
+
+  .financeiro-charges-table td:nth-child(5) {
+    font-size: 0.95rem;
+  }
+
+  .financeiro-modal-grid {
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .financeiro-modal-grid .full {
+    grid-column: 1 / -1;
+  }
+
+  .financeiro-status {
+    font-weight: 700;
+  }
+
+  .financeiro-status.paga {
+    color: #15623a;
+  }
+
+  .financeiro-status.aberta {
+    color: #9b5d00;
+  }
+
+  @media (max-width: 900px) {
+    .financeiro-modal-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .financeiro-toolbar label.financeiro-filter-compact,
+    .financeiro-toolbar label.financeiro-filter-wide {
+      flex: 1 1 100%;
+    }
+
+    .financeiro-payment-options {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .financeiro-payment-options {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<section class="financeiro-grid">
+  <% const missingStudentsSafe = Array.isArray(typeof missingStudents !== 'undefined' ? missingStudents : null) ? missingStudents : []; %>
+  <% if (flashMessage) { %>
+    <div class="financeiro-flash <%= flashType === 'error' ? 'error' : 'success' %>"><%= flashMessage %></div>
+  <% } %>
+
+  <div class="financeiro-cards">
+    <div class="financeiro-card">
+      <span class="financeiro-muted">Competência</span>
+      <strong><%= months.find(m => Number(m.value) === Number(selectedMonth))?.label || selectedMonth %>/<%= selectedYear %></strong>
+    </div>
+    <div class="financeiro-card">
+      <span class="financeiro-muted">Cobranças listadas</span>
+      <div class="financeiro-card-total-row">
+        <strong><%= summary.total %>/<%= summary.total_esperado_alunos %></strong>
+        <button
+          id="btnFinanceiroMissingStudents"
+          class="financeiro-alert-trigger"
+          type="button"
+          aria-label="Ver alunos faltantes sem cobrança"
+          <%= summary.total_faltantes ? '' : 'hidden' %>
+        ><i class="fa-solid fa-triangle-exclamation"></i></button>
+      </div>
+      <small>Total esperado no dia 5: R$ <%= summary.valor_total_esperado_dia_5 %></small>
+    </div>
+    <div class="financeiro-card">
+      <span class="financeiro-muted">Abertas</span>
+      <strong><%= summary.abertas %></strong>
+      <small>Total esperado no dia 5: R$ <%= summary.valor_total_abertas_dia_5 %></small>
+    </div>
+    <div class="financeiro-card">
+      <span class="financeiro-muted">Pagas</span>
+      <strong><%= summary.pagas %></strong>
+      <small>Total pago: R$ <%= summary.valor_total_pago %></small>
+    </div>
+  </div>
+
+  <div class="financeiro-section">
+    <div class="financeiro-section-header">
+      <h3>Filtro da competência</h3>
+    </div>
+    <form class="financeiro-toolbar" method="get" action="/financeiro">
+      <label>
+        Ano
+        <select name="ano">
+          <% years.forEach(year => { %>
+            <option value="<%= year %>" <%= Number(year) === Number(selectedYear) ? 'selected' : '' %>><%= year %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>
+        Mês
+        <select name="mes">
+          <% months.forEach(month => { %>
+            <option value="<%= month.value %>" <%= Number(month.value) === Number(selectedMonth) ? 'selected' : '' %>><%= month.label %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="financeiro-filter-compact">
+        Status
+        <select name="status">
+          <option value="">Todos</option>
+          <option value="aberta" <%= selectedStatus === 'aberta' ? 'selected' : '' %>>Aberta</option>
+          <option value="paga" <%= selectedStatus === 'paga' ? 'selected' : '' %>>Paga</option>
+        </select>
+      </label>
+      <label class="financeiro-filter-compact">
+        Turma
+        <select name="turma">
+          <option value="">Todas</option>
+          <% turmas.forEach(turma => { %>
+            <option value="<%= turma.cd_turma %>" <%= Number(turma.cd_turma) === Number(selectedTurma) ? 'selected' : '' %>><%= turma.label || ('Turma ' + turma.cd_turma) %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="financeiro-filter-wide">
+        Aluno
+        <input id="financeiroAlunoFiltro" name="aluno" value="<%= studentFilter %>" placeholder="Nome do aluno" autocomplete="off" list="financeiroAlunoSugestoes" />
+        <datalist id="financeiroAlunoSugestoes"></datalist>
+      </label>
+      <button class="btn primary" type="submit"><i class="fa-solid fa-filter"></i> Filtrar</button>
+    </form>
+  </div>
+
+  <details class="financeiro-section financeiro-collapsible">
+    <summary class="financeiro-collapsible-summary">Configuração da mensalidade</summary>
+    <div class="financeiro-collapsible-body">
+      <div class="financeiro-section-header">
+        <h3>Configuração da mensalidade</h3>
+        <button id="btnNovaConfigFinanceira" class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Nova configuração</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table financeiro-table-small">
+        <thead>
+          <tr>
+            <th>Ano</th>
+            <th>Turma</th>
+            <th>Valor base</th>
+            <th>Descontos</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!configs.length) { %>
+            <tr><td colspan="6" class="financeiro-muted">Nenhuma configuração cadastrada.</td></tr>
+          <% } %>
+          <% configs.forEach(config => { %>
+            <tr>
+              <td><%= config.ano %></td>
+              <td><%= config.turma_label %></td>
+              <td>R$ <%= Number(config.valor_base || 0).toFixed(2) %></td>
+              <td>
+                <div class="financeiro-discount-list">
+                  <span class="financeiro-badge">5: <%= Number(config.discountMap[5] || 0).toFixed(2) %>%</span>
+                  <span class="financeiro-badge">10: <%= Number(config.discountMap[10] || 0).toFixed(2) %>%</span>
+                  <span class="financeiro-badge">15: <%= Number(config.discountMap[15] || 0).toFixed(2) %>%</span>
+                  <span class="financeiro-badge">20: <%= Number(config.discountMap[20] || 0).toFixed(2) %>%</span>
+                  <span class="financeiro-badge">30: <%= Number(config.discountMap[30] || 0).toFixed(2) %>%</span>
+                </div>
+              </td>
+              <td><%= Number(config.ativo) ? 'Ativa' : 'Inativa' %></td>
+              <td>
+                <div class="action-group">
+                  <button
+                    class="btn action-btn btn-editar-config-financeira"
+                    type="button"
+                    data-id="<%= config.id %>"
+                    data-ano="<%= config.ano %>"
+                    data-cd-turma="<%= config.cd_turma %>"
+                    data-valor-base="<%= Number(config.valor_base || 0).toFixed(2) %>"
+                    data-ativo="<%= Number(config.ativo) %>"
+                    data-observacao="<%= config.observacao || '' %>"
+                    data-desconto-5="<%= Number(config.discountMap[5] || 0).toFixed(2) %>"
+                    data-desconto-10="<%= Number(config.discountMap[10] || 0).toFixed(2) %>"
+                    data-desconto-15="<%= Number(config.discountMap[15] || 0).toFixed(2) %>"
+                    data-desconto-20="<%= Number(config.discountMap[20] || 0).toFixed(2) %>"
+                    data-desconto-30="<%= Number(config.discountMap[30] || 0).toFixed(2) %>"
+                  ><i class="fa-solid fa-pen-to-square"></i> Editar</button>
+                  <form
+                    method="post"
+                    action="/financeiro/configuracoes/<%= config.id %>/excluir"
+                    data-confirm-title="Confirmar exclusão"
+                    data-confirm-message="Excluir esta configuração financeira?"
+                    data-confirm-button-label="<i class='fa-solid fa-trash'></i> Excluir"
+                  >
+                    <input type="hidden" name="ano" value="<%= selectedYear %>" />
+                    <input type="hidden" name="mes" value="<%= selectedMonth %>" />
+                    <input type="hidden" name="turma" value="<%= selectedTurma || '' %>" />
+                    <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  <details class="financeiro-section financeiro-collapsible">
+    <summary class="financeiro-collapsible-summary">Desconto individual por aluno</summary>
+    <div class="financeiro-collapsible-body">
+      <div class="financeiro-section-header">
+        <h3>Desconto individual por aluno</h3>
+        <button id="btnNovoDescontoAluno" class="btn" type="button"><i class="fa-solid fa-user-tag"></i> Novo desconto</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table financeiro-table-small">
+        <thead>
+          <tr>
+            <th>Aluno</th>
+            <th>Ano</th>
+            <th>Desconto %</th>
+            <th>Desconto fixo</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!overrides.length) { %>
+            <tr><td colspan="6" class="financeiro-muted">Nenhum desconto individual cadastrado.</td></tr>
+          <% } %>
+          <% overrides.forEach(item => { %>
+            <tr>
+              <td><%= item.aluno_nome || ('Aluno #' + item.cd_aluno) %> (<%= item.cd_aluno %>)</td>
+              <td><%= item.ano %></td>
+              <td><%= Number(item.desconto_percentual || 0).toFixed(2) %>%</td>
+              <td>R$ <%= Number(item.desconto_valor || 0).toFixed(2) %></td>
+              <td><%= Number(item.ativo) ? 'Ativo' : 'Inativo' %></td>
+              <td>
+                <div class="action-group">
+                  <button
+                    class="btn action-btn btn-editar-desconto-aluno"
+                    type="button"
+                    data-id="<%= item.id %>"
+                    data-cd-aluno="<%= item.cd_aluno %>"
+                    data-aluno-nome="<%= item.aluno_nome || '' %>"
+                    data-ano="<%= item.ano %>"
+                    data-desconto-percentual="<%= Number(item.desconto_percentual || 0).toFixed(2) %>"
+                    data-desconto-valor="<%= Number(item.desconto_valor || 0).toFixed(2) %>"
+                    data-ativo="<%= Number(item.ativo) %>"
+                    data-observacao="<%= item.observacao || '' %>"
+                  ><i class="fa-solid fa-pen-to-square"></i> Editar</button>
+                  <form
+                    method="post"
+                    action="/financeiro/alunos/<%= item.id %>/excluir"
+                    data-confirm-title="Confirmar exclusão"
+                    data-confirm-message="Excluir este desconto individual?"
+                    data-confirm-button-label="<i class='fa-solid fa-trash'></i> Excluir"
+                  >
+                    <input type="hidden" name="ano" value="<%= selectedYear %>" />
+                    <input type="hidden" name="mes" value="<%= selectedMonth %>" />
+                    <input type="hidden" name="turma" value="<%= selectedTurma || '' %>" />
+                    <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-trash"></i> Excluir</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  <div class="financeiro-section">
+    <div class="financeiro-section-header">
+      <h3>Cobranças da competência</h3>
+      <form method="post" action="/financeiro/gerar" class="financeiro-inline-form">
+        <input type="hidden" name="ano" value="<%= selectedYear %>" />
+        <input type="hidden" name="mes" value="<%= selectedMonth %>" />
+        <input type="hidden" name="status" value="<%= selectedStatus %>" />
+        <input type="hidden" name="aluno" value="<%= studentFilter %>" />
+        <input type="hidden" name="turma" value="<%= selectedTurma || '' %>" />
+        <button class="btn primary" type="submit"><i class="fa-solid fa-arrows-rotate"></i> Gerar/atualizar mês</button>
+      </form>
+    </div>
+    <div class="table-wrap">
+      <table class="table financeiro-table-small">
+        <thead>
+          <tr>
+            <th>Aluno</th>
+            <th>Turma</th>
+            <th>Status</th>
+            <th>Valor base</th>
+            <th>Valor hoje</th>
+            <th>Vencimento</th>
+            <th>Pagamento</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (!charges.length) { %>
+            <tr><td colspan="8" class="financeiro-muted">Nenhuma cobrança encontrada para a competência filtrada.</td></tr>
+          <% } %>
+          <% charges.forEach(charge => { %>
+            <tr>
+              <td><%= charge.aluno_nome || ('Aluno ' + charge.cd_aluno) %></td>
+              <td><%= charge.turma_label %></td>
+              <td><span class="financeiro-status <%= charge.status %>"><%= charge.status %></span></td>
+              <td>R$ <%= charge.valor_base_formatado %></td>
+              <td>
+                R$ <%= charge.valor_hoje_formatado %>
+                <div class="financeiro-muted">Faixa do dia <%= charge.faixa_hoje %> - <%= Number(charge.desconto_hoje || 0).toFixed(2) %>%</div>
+              </td>
+              <td><%= charge.data_vencimento_formatada || '-' %></td>
+              <td>
+                <% if (charge.status === 'paga') { %>
+                  <strong>R$ <%= charge.valor_pago_formatado %></strong>
+                  <div class="financeiro-muted"><%= charge.data_pagamento_formatada || '-' %> - <%= charge.forma_pagamento || 'manual' %></div>
+                <% } else { %>
+                  <span class="financeiro-muted">Aguardando pagamento</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (charge.status !== 'paga') { %>
+                  <button
+                    class="btn primary action-btn btn-baixar-cobranca"
+                    type="button"
+                    data-id="<%= charge.id %>"
+                    data-aluno="<%= charge.aluno_nome || ('Aluno #' + charge.cd_aluno) %>"
+                    data-valor="<%= charge.valor_hoje_formatado %>"
+                    data-valor-base="<%= charge.valor_base_formatado %>"
+                    data-valor-base-raw="<%= Number(charge.valor_base || 0).toFixed(2) %>"
+                    data-desconto-dia-percentual="<%= Number(charge.desconto_hoje || 0).toFixed(2) %>"
+                    data-desconto-dia-raw="<%= Number(charge.valor_base || 0) * Number(charge.desconto_hoje || 0) / 100 %>"
+                    data-desconto-aluno-percentual="<%= charge.desconto_aluno_percentual %>"
+                    data-desconto-aluno-valor="<%= charge.desconto_aluno_valor %>"
+                    data-faixa-dia="<%= charge.faixa_hoje %>"
+                    data-ano="<%= selectedYear %>"
+                    data-mes="<%= selectedMonth %>"
+                    data-status="<%= selectedStatus %>"
+                    data-filtro-turma="<%= selectedTurma || '' %>"
+                    data-filtro-aluno="<%= studentFilter %>"
+                  ><i class="fa-solid fa-money-bill-wave"></i> Baixar</button>
+                <% } else { %>
+                  <div class="action-group">
+                    <span class="financeiro-muted">Quitada</span>
+                    <form
+                      method="post"
+                      action="/financeiro/cobrancas/<%= charge.id %>/remover-baixa"
+                      data-confirm-title="Confirmar remoção da baixa"
+                      data-confirm-message="Excluir a baixa e voltar a cobrança para aguardando pagamento?"
+                      data-confirm-button-label="<i class='fa-solid fa-rotate-left'></i> Excluir baixa"
+                    >
+                      <input type="hidden" name="ano" value="<%= selectedYear %>" />
+                      <input type="hidden" name="mes" value="<%= selectedMonth %>" />
+                      <input type="hidden" name="status" value="<%= selectedStatus %>" />
+                      <input type="hidden" name="turma" value="<%= selectedTurma || '' %>" />
+                      <input type="hidden" name="aluno" value="<%= studentFilter %>" />
+                      <button class="btn danger action-btn" type="submit"><i class="fa-solid fa-rotate-left"></i> Excluir baixa</button>
+                    </form>
+                  </div>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div id="financeiroMissingStudentsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="financeiroMissingStudentsModalTitle" hidden>
+  <div class="modal-card" style="max-width:620px;">
+    <button id="btnFecharFinanceiroMissingStudentsModal" class="modal-close" type="button" aria-label="Fechar alunos faltantes"><i class="fa-solid fa-xmark"></i></button>
+    <h3 id="financeiroMissingStudentsModalTitle">Alunos sem cobrança na competência</h3>
+    <p class="financeiro-muted"><%= summary.total_faltantes %> aluno(s) matriculado(s) ainda não estão sendo cobrados para <%= months.find(m => Number(m.value) === Number(selectedMonth))?.label || selectedMonth %>/<%= selectedYear %><%= selectedTurma ? ' na turma filtrada' : '' %>.</p>
+    <% if (!missingStudentsSafe.length) { %>
+      <p class="financeiro-muted">Nenhum aluno faltante.</p>
+    <% } else { %>
+      <ol class="financeiro-missing-list">
+        <% missingStudentsSafe.forEach(item => { %>
+          <li><%= item.aluno_nome %></li>
+        <% }) %>
+      </ol>
+    <% } %>
+  </div>
+</div>
+
+<div id="financeiroConfigModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="financeiroConfigModalTitle" hidden>
+  <div class="modal-card" style="max-width:760px;">
+    <button id="btnFecharFinanceiroConfigModal" class="modal-close" type="button" aria-label="Fechar configuração financeira"><i class="fa-solid fa-xmark"></i></button>
+    <h3 id="financeiroConfigModalTitle">Configuração financeira</h3>
+    <form id="financeiroConfigForm" method="post" action="/financeiro/configuracoes" style="margin-top:12px;">
+      <input type="hidden" name="id" />
+      <input type="hidden" name="mes" value="<%= selectedMonth %>" />
+      <input type="hidden" name="turma" value="<%= selectedTurma || '' %>" />
+      <div class="financeiro-modal-grid">
+        <label>Ano<input name="ano" type="number" value="<%= selectedYear %>" required /></label>
+        <label>Turma
+          <select name="cd_turma" required>
+            <option value="">Selecione...</option>
+            <% turmas.forEach(turma => { %>
+              <option value="<%= turma.cd_turma %>"><%= turma.label || ('Turma ' + turma.cd_turma) %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label>Valor base<input name="valor_base" inputmode="decimal" required /></label>
+        <label>Status
+          <select name="ativo">
+            <option value="1">Ativa</option>
+            <option value="0">Inativa</option>
+          </select>
+        </label>
+        <label>Desconto dia 5 (%)<input name="desconto_5" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" /></label>
+        <label>Desconto dia 10 (%)<input name="desconto_10" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" /></label>
+        <label>Desconto dia 15 (%)<input name="desconto_15" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" /></label>
+        <label>Desconto dia 20 (%)<input name="desconto_20" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" /></label>
+        <label>Desconto dia 30 (%)<input name="desconto_30" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" /></label>
+        <label class="full">Observação<textarea name="observacao" rows="3"></textarea></label>
+      </div>
+      <div class="action-group" style="margin-top:14px;">
+        <button class="btn primary action-btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        <button id="btnCancelarFinanceiroConfigModal" class="btn action-btn" type="button">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="financeiroAlunoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="financeiroAlunoModalTitle" hidden>
+  <div class="modal-card" style="max-width:700px;">
+    <button id="btnFecharFinanceiroAlunoModal" class="modal-close" type="button" aria-label="Fechar desconto do aluno"><i class="fa-solid fa-xmark"></i></button>
+    <h3 id="financeiroAlunoModalTitle">Desconto individual</h3>
+    <form id="financeiroAlunoForm" method="post" action="/financeiro/alunos" style="margin-top:12px;">
+      <input type="hidden" name="id" />
+      <input type="hidden" name="mes" value="<%= selectedMonth %>" />
+      <input type="hidden" name="turma" value="<%= selectedTurma || '' %>" />
+      <input type="hidden" name="cd_aluno" required />
+      <div class="financeiro-modal-grid">
+        <label class="full">Aluno
+          <input id="financeiroAlunoNome" name="aluno_nome" type="text" placeholder="Digite o nome do aluno" autocomplete="off" list="financeiroAlunoModalSugestoes" required />
+          <datalist id="financeiroAlunoModalSugestoes"></datalist>
+        </label>
+        <label>Ano<input name="ano" type="number" value="<%= selectedYear %>" required /></label>
+        <label>Desconto percentual (%)<input name="desconto_percentual" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" /></label>
+        <label>Desconto fixo (R$)<input name="desconto_valor" inputmode="decimal" value="0" /></label>
+        <label>Status
+          <select name="ativo">
+            <option value="1">Ativo</option>
+            <option value="0">Inativo</option>
+          </select>
+        </label>
+        <label class="full">Observação<textarea name="observacao" rows="3"></textarea></label>
+      </div>
+      <div class="action-group" style="margin-top:14px;">
+        <button class="btn primary action-btn" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
+        <button id="btnCancelarFinanceiroAlunoModal" class="btn action-btn" type="button">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="financeiroPagamentoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="financeiroPagamentoModalTitle" hidden>
+  <div class="modal-card" style="max-width:620px;">
+    <button id="btnFecharFinanceiroPagamentoModal" class="modal-close" type="button" aria-label="Fechar baixa de pagamento"><i class="fa-solid fa-xmark"></i></button>
+    <h3 id="financeiroPagamentoModalTitle">Baixar cobrança</h3>
+    <p id="financeiroPagamentoResumo" class="financeiro-muted"></p>
+    <div id="financeiroPagamentoCalculo" class="financeiro-payment-breakdown"></div>
+    <div id="financeiroPagamentoSugestoes" class="financeiro-payment-options"></div>
+    <form id="financeiroPagamentoForm" method="post" action="/financeiro/cobrancas/0/pagar" style="margin-top:12px;">
+      <input type="hidden" name="ano" value="<%= selectedYear %>" />
+      <input type="hidden" name="mes" value="<%= selectedMonth %>" />
+      <input type="hidden" name="status" value="<%= selectedStatus %>" />
+      <input type="hidden" name="turma" value="<%= selectedTurma || '' %>" />
+      <input type="hidden" name="aluno" value="<%= studentFilter %>" />
+      <div class="financeiro-modal-grid">
+        <label>Data do pagamento<input name="data_pagamento" type="date" value="<%= new Date().toISOString().slice(0, 10) %>" required /></label>
+        <label>Valor pago<input name="valor_pago" inputmode="decimal" required /></label>
+        <label>Forma de pagamento
+          <select name="forma_pagamento">
+            <option value="dinheiro">Dinheiro</option>
+            <option value="pix">Pix</option>
+            <option value="boleto">Boleto</option>
+            <option value="cartao">Cartão</option>
+            <option value="transferencia">Transferência</option>
+            <option value="manual">Manual</option>
+          </select>
+        </label>
+        <label class="full">Observação<textarea name="observacao" rows="3"></textarea></label>
+      </div>
+      <div class="action-group" style="margin-top:14px;">
+        <button class="btn primary action-btn" type="submit"><i class="fa-solid fa-check"></i> Confirmar pagamento</button>
+        <button id="btnCancelarFinanceiroPagamentoModal" class="btn danger action-btn" type="button">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const financeiroConfigModal = document.getElementById('financeiroConfigModal');
+  const financeiroConfigForm = document.getElementById('financeiroConfigForm');
+  const btnNovaConfigFinanceira = document.getElementById('btnNovaConfigFinanceira');
+  const btnFecharFinanceiroConfigModal = document.getElementById('btnFecharFinanceiroConfigModal');
+  const btnCancelarFinanceiroConfigModal = document.getElementById('btnCancelarFinanceiroConfigModal');
+  const financeiroMissingStudentsModal = document.getElementById('financeiroMissingStudentsModal');
+  const btnFinanceiroMissingStudents = document.getElementById('btnFinanceiroMissingStudents');
+  const btnFecharFinanceiroMissingStudentsModal = document.getElementById('btnFecharFinanceiroMissingStudentsModal');
+
+  const financeiroAlunoModal = document.getElementById('financeiroAlunoModal');
+  const financeiroAlunoForm = document.getElementById('financeiroAlunoForm');
+  const btnNovoDescontoAluno = document.getElementById('btnNovoDescontoAluno');
+  const btnFecharFinanceiroAlunoModal = document.getElementById('btnFecharFinanceiroAlunoModal');
+  const btnCancelarFinanceiroAlunoModal = document.getElementById('btnCancelarFinanceiroAlunoModal');
+  const financeiroAlunoFiltro = document.getElementById('financeiroAlunoFiltro');
+  const financeiroAlunoSugestoes = document.getElementById('financeiroAlunoSugestoes');
+  const financeiroAlunoNome = document.getElementById('financeiroAlunoNome');
+  const financeiroAlunoModalSugestoes = document.getElementById('financeiroAlunoModalSugestoes');
+
+  const financeiroPagamentoModal = document.getElementById('financeiroPagamentoModal');
+  const financeiroPagamentoForm = document.getElementById('financeiroPagamentoForm');
+  const financeiroPagamentoResumo = document.getElementById('financeiroPagamentoResumo');
+  const financeiroPagamentoCalculo = document.getElementById('financeiroPagamentoCalculo');
+  const financeiroPagamentoSugestoes = document.getElementById('financeiroPagamentoSugestoes');
+  const btnFecharFinanceiroPagamentoModal = document.getElementById('btnFecharFinanceiroPagamentoModal');
+  const btnCancelarFinanceiroPagamentoModal = document.getElementById('btnCancelarFinanceiroPagamentoModal');
+  let financeiroAlunoFiltroTimer = null;
+  let financeiroAlunoModalTimer = null;
+  const financeiroAlunoLookup = new Map();
+
+  function openModal(element) {
+    element.hidden = false;
+  }
+
+  function closeModal(element) {
+    element.hidden = true;
+  }
+
+  function resetFinanceiroConfigForm() {
+    financeiroConfigForm.reset();
+    financeiroConfigForm.elements.namedItem('id').value = '';
+    financeiroConfigForm.elements.namedItem('ano').value = '<%= selectedYear %>';
+    financeiroConfigForm.elements.namedItem('ativo').value = '1';
+    financeiroConfigForm.elements.namedItem('desconto_5').value = '0';
+    financeiroConfigForm.elements.namedItem('desconto_10').value = '0';
+    financeiroConfigForm.elements.namedItem('desconto_15').value = '0';
+    financeiroConfigForm.elements.namedItem('desconto_20').value = '0';
+    financeiroConfigForm.elements.namedItem('desconto_30').value = '0';
+  }
+
+  function readDataAttribute(element, name, fallback = '') {
+    const value = element.getAttribute(name);
+    return value === null || value === undefined || value === '' ? fallback : value;
+  }
+
+  function toMoneyNumber(value) {
+    const text = String(value ?? '').trim();
+    if (!text) return 0;
+
+    let normalized = text;
+    if (text.includes(',') && text.includes('.')) {
+      normalized = text.replace(/\./g, '').replace(',', '.');
+    } else if (text.includes(',')) {
+      normalized = text.replace(',', '.');
+    }
+
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function formatMoneyBR(value) {
+    return Number(value || 0).toLocaleString('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function setPagamentoSugerido(value) {
+    financeiroPagamentoForm.elements.namedItem('valor_pago').value = formatMoneyBR(value);
+  }
+
+  function renderPagamentoSugestoes(button) {
+    if (!financeiroPagamentoCalculo || !financeiroPagamentoSugestoes) return;
+
+    const valorBase = toMoneyNumber(readDataAttribute(button, 'data-valor-base-raw', '0'));
+    const descontoDiaPercentual = toMoneyNumber(readDataAttribute(button, 'data-desconto-dia-percentual', '0'));
+    const descontoDiaValor = Math.round((valorBase * descontoDiaPercentual / 100) * 100) / 100;
+    const faixaDia = readDataAttribute(button, 'data-faixa-dia', '-');
+    const permiteDescontoAluno = Number(faixaDia) === 5;
+    const descontoAlunoPercentualConfigurado = toMoneyNumber(readDataAttribute(button, 'data-desconto-aluno-percentual', '0'));
+    const descontoAlunoPercentualConfiguradoValor = Math.round((valorBase * descontoAlunoPercentualConfigurado / 100) * 100) / 100;
+    const descontoAlunoValorFixoConfigurado = toMoneyNumber(readDataAttribute(button, 'data-desconto-aluno-valor', '0'));
+    const descontoAlunoPercentual = permiteDescontoAluno ? descontoAlunoPercentualConfigurado : 0;
+    const descontoAlunoPercentualValor = permiteDescontoAluno ? descontoAlunoPercentualConfiguradoValor : 0;
+    const descontoAlunoValorFixo = permiteDescontoAluno ? descontoAlunoValorFixoConfigurado : 0;
+    const descontoAlunoTotal = descontoAlunoPercentualValor + descontoAlunoValorFixo;
+
+    const valorSemDesconto = Math.max(0, valorBase);
+    const valorComDescontoDia = Math.max(0, valorBase - descontoDiaValor);
+    const valorComDescontoAluno = Math.max(0, valorBase - descontoAlunoTotal);
+    const valorComAmbos = Math.max(0, valorBase - descontoDiaValor - descontoAlunoTotal);
+
+    financeiroPagamentoCalculo.innerHTML = `
+      <strong>Composição do valor sugerido</strong>
+      Valor base: R$ ${formatMoneyBR(valorBase)}<br>
+      Desconto do dia ${faixaDia}: ${formatMoneyBR(descontoDiaPercentual)}% = R$ ${formatMoneyBR(descontoDiaValor)}<br>
+      Desconto individual configurado: ${formatMoneyBR(descontoAlunoPercentualConfigurado)}% = R$ ${formatMoneyBR(descontoAlunoPercentualConfiguradoValor)}<br>
+      Desconto individual fixo configurado: R$ ${formatMoneyBR(descontoAlunoValorFixoConfigurado)}<br>
+      ${permiteDescontoAluno ? 'Desconto individual aplicado nesta faixa.<br>' : 'Desconto individual não aplicado agora; só entra na faixa do dia 5.<br>'}
+      <strong>Valor sugerido final: R$ ${formatMoneyBR(valorComAmbos)}</strong>
+    `;
+
+    if (financeiroPagamentoResumo) {
+      financeiroPagamentoResumo.textContent = `${button.dataset.aluno || 'Aluno'} - valor sugerido de R$ ${formatMoneyBR(valorComAmbos)}`;
+    }
+
+    const options = [
+      {
+        label: 'Sem desconto',
+        value: valorSemDesconto,
+        detail: `Base R$ ${formatMoneyBR(valorBase)}`
+      },
+      {
+        label: 'Só desconto do dia',
+        value: valorComDescontoDia,
+        detail: `Base - dia ${faixaDia} (${formatMoneyBR(descontoDiaPercentual)}%)`
+      },
+      {
+        label: 'Só desconto individual',
+        value: valorComDescontoAluno,
+        detail: permiteDescontoAluno
+          ? `Base - aluno (${formatMoneyBR(descontoAlunoPercentualConfigurado)}% + R$ ${formatMoneyBR(descontoAlunoValorFixoConfigurado)})`
+          : 'Indisponível fora da faixa do dia 5'
+      },
+      {
+        label: 'Desconto do dia + individual',
+        value: valorComAmbos,
+        detail: permiteDescontoAluno
+          ? `Base - dia ${faixaDia} - aluno`
+          : `Base - dia ${faixaDia}`
+      }
+    ];
+
+    financeiroPagamentoSugestoes.innerHTML = '';
+    options.forEach((option) => {
+      const optionButton = document.createElement('button');
+      optionButton.type = 'button';
+      optionButton.className = 'financeiro-payment-option';
+      optionButton.innerHTML = `<strong>R$ ${formatMoneyBR(option.value)}</strong>${option.label}<small>${option.detail}</small>`;
+      optionButton.addEventListener('click', () => setPagamentoSugerido(option.value));
+      financeiroPagamentoSugestoes.appendChild(optionButton);
+    });
+
+    setPagamentoSugerido(valorComAmbos);
+  }
+
+  function atualizarSugestoesAlunoFinanceiro(items) {
+    if (!financeiroAlunoSugestoes) return;
+    financeiroAlunoSugestoes.innerHTML = '';
+    items.forEach((item) => {
+      const option = document.createElement('option');
+      option.value = item.nome;
+      option.label = item.nome;
+      financeiroAlunoSugestoes.appendChild(option);
+    });
+  }
+
+  async function buscarSugestoesAlunoFinanceiro(texto) {
+    const valor = String(texto || '').trim();
+    if (valor.length < 2) {
+      atualizarSugestoesAlunoFinanceiro([]);
+      return;
+    }
+
+    try {
+      const response = await fetch(`/alunos/buscar?nome=${encodeURIComponent(valor)}`);
+      if (!response.ok) return;
+      const items = await response.json();
+      atualizarSugestoesAlunoFinanceiro(Array.isArray(items) ? items : []);
+    } catch (error) {
+      console.error('Erro ao carregar sugestões de aluno no financeiro:', error);
+    }
+  }
+
+  function normalizarChaveAluno(valor) {
+    return String(valor || '').trim().toLowerCase();
+  }
+
+  function atualizarSugestoesAlunoModal(items) {
+    if (!financeiroAlunoModalSugestoes) return;
+    financeiroAlunoModalSugestoes.innerHTML = '';
+    financeiroAlunoLookup.clear();
+    items.forEach((item) => {
+      const option = document.createElement('option');
+      option.value = item.nome;
+      option.label = item.nome;
+      financeiroAlunoModalSugestoes.appendChild(option);
+      financeiroAlunoLookup.set(normalizarChaveAluno(item.nome), item);
+    });
+  }
+
+  async function buscarSugestoesAlunoModal(texto) {
+    const valor = String(texto || '').trim();
+    if (valor.length < 2) {
+      atualizarSugestoesAlunoModal([]);
+      return;
+    }
+
+    try {
+      const response = await fetch(`/alunos/buscar?nome=${encodeURIComponent(valor)}`);
+      if (!response.ok) return;
+      const items = await response.json();
+      atualizarSugestoesAlunoModal(Array.isArray(items) ? items : []);
+    } catch (error) {
+      console.error('Erro ao carregar sugestões do aluno no cadastro de desconto:', error);
+    }
+  }
+
+  function sincronizarAlunoSelecionado() {
+    if (!financeiroAlunoNome) return false;
+    const nome = financeiroAlunoNome.value;
+    const match = financeiroAlunoLookup.get(normalizarChaveAluno(nome));
+    const hiddenField = financeiroAlunoForm.elements.namedItem('cd_aluno');
+    if (match && match.cod) {
+      hiddenField.value = match.cod;
+      return true;
+    }
+    hiddenField.value = '';
+    return false;
+  }
+
+  function resetFinanceiroAlunoForm() {
+    financeiroAlunoForm.reset();
+    financeiroAlunoForm.elements.namedItem('id').value = '';
+    financeiroAlunoForm.elements.namedItem('cd_aluno').value = '';
+    financeiroAlunoForm.elements.namedItem('ano').value = '<%= selectedYear %>';
+    financeiroAlunoForm.elements.namedItem('desconto_percentual').value = '0';
+    financeiroAlunoForm.elements.namedItem('desconto_valor').value = '0';
+    financeiroAlunoForm.elements.namedItem('ativo').value = '1';
+    if (financeiroAlunoNome) financeiroAlunoNome.value = '';
+    atualizarSugestoesAlunoModal([]);
+  }
+
+  btnNovaConfigFinanceira.addEventListener('click', () => {
+    resetFinanceiroConfigForm();
+    openModal(financeiroConfigModal);
+  });
+
+  if (btnFinanceiroMissingStudents) {
+    btnFinanceiroMissingStudents.addEventListener('click', () => openModal(financeiroMissingStudentsModal));
+  }
+
+  btnNovoDescontoAluno.addEventListener('click', () => {
+    resetFinanceiroAlunoForm();
+    openModal(financeiroAlunoModal);
+  });
+
+  if (financeiroAlunoFiltro) {
+    financeiroAlunoFiltro.addEventListener('input', () => {
+      clearTimeout(financeiroAlunoFiltroTimer);
+      financeiroAlunoFiltroTimer = setTimeout(() => buscarSugestoesAlunoFinanceiro(financeiroAlunoFiltro.value), 180);
+    });
+  }
+
+  if (financeiroAlunoNome) {
+    financeiroAlunoNome.addEventListener('input', () => {
+      financeiroAlunoForm.elements.namedItem('cd_aluno').value = '';
+      clearTimeout(financeiroAlunoModalTimer);
+      financeiroAlunoModalTimer = setTimeout(() => buscarSugestoesAlunoModal(financeiroAlunoNome.value), 180);
+    });
+
+    financeiroAlunoNome.addEventListener('change', () => {
+      sincronizarAlunoSelecionado();
+    });
+  }
+
+  financeiroAlunoForm.addEventListener('submit', async (event) => {
+    if (sincronizarAlunoSelecionado()) return;
+
+    const nome = financeiroAlunoNome ? String(financeiroAlunoNome.value || '').trim() : '';
+    if (!nome) {
+      event.preventDefault();
+      if (financeiroAlunoNome) financeiroAlunoNome.focus();
+      return;
+    }
+
+    await buscarSugestoesAlunoModal(nome);
+    if (sincronizarAlunoSelecionado()) return;
+
+    event.preventDefault();
+    window.alert('Selecione um aluno válido pelo nome sugerido para salvar o desconto.');
+    if (financeiroAlunoNome) financeiroAlunoNome.focus();
+  });
+
+  document.addEventListener('click', (event) => {
+    const editConfigButton = event.target.closest('.btn-editar-config-financeira');
+    if (editConfigButton) {
+      resetFinanceiroConfigForm();
+      financeiroConfigForm.elements.namedItem('id').value = editConfigButton.dataset.id || '';
+      financeiroConfigForm.elements.namedItem('ano').value = editConfigButton.dataset.ano || '<%= selectedYear %>';
+      financeiroConfigForm.elements.namedItem('cd_turma').value = editConfigButton.dataset.cdTurma || '';
+      financeiroConfigForm.elements.namedItem('valor_base').value = readDataAttribute(editConfigButton, 'data-valor-base', '0');
+      financeiroConfigForm.elements.namedItem('ativo').value = editConfigButton.dataset.ativo || '1';
+      financeiroConfigForm.elements.namedItem('observacao').value = readDataAttribute(editConfigButton, 'data-observacao', '');
+      financeiroConfigForm.elements.namedItem('desconto_5').value = readDataAttribute(editConfigButton, 'data-desconto-5', '0');
+      financeiroConfigForm.elements.namedItem('desconto_10').value = readDataAttribute(editConfigButton, 'data-desconto-10', '0');
+      financeiroConfigForm.elements.namedItem('desconto_15').value = readDataAttribute(editConfigButton, 'data-desconto-15', '0');
+      financeiroConfigForm.elements.namedItem('desconto_20').value = readDataAttribute(editConfigButton, 'data-desconto-20', '0');
+      financeiroConfigForm.elements.namedItem('desconto_30').value = readDataAttribute(editConfigButton, 'data-desconto-30', '0');
+      openModal(financeiroConfigModal);
+      return;
+    }
+
+    const editAlunoButton = event.target.closest('.btn-editar-desconto-aluno');
+    if (editAlunoButton) {
+      resetFinanceiroAlunoForm();
+      financeiroAlunoForm.elements.namedItem('id').value = editAlunoButton.dataset.id || '';
+      financeiroAlunoForm.elements.namedItem('cd_aluno').value = editAlunoButton.dataset.cdAluno || '';
+      if (financeiroAlunoNome) {
+        financeiroAlunoNome.value = editAlunoButton.dataset.alunoNome || '';
+        if (editAlunoButton.dataset.alunoNome && editAlunoButton.dataset.cdAluno) {
+          financeiroAlunoLookup.set(normalizarChaveAluno(editAlunoButton.dataset.alunoNome), {
+            cod: editAlunoButton.dataset.cdAluno,
+            nome: editAlunoButton.dataset.alunoNome
+          });
+        }
+      }
+      financeiroAlunoForm.elements.namedItem('ano').value = editAlunoButton.dataset.ano || '<%= selectedYear %>';
+      financeiroAlunoForm.elements.namedItem('desconto_percentual').value = editAlunoButton.dataset.descontoPercentual || '0';
+      financeiroAlunoForm.elements.namedItem('desconto_valor').value = editAlunoButton.dataset.descontoValor || '0';
+      financeiroAlunoForm.elements.namedItem('ativo').value = editAlunoButton.dataset.ativo || '1';
+      financeiroAlunoForm.elements.namedItem('observacao').value = editAlunoButton.dataset.observacao || '';
+      openModal(financeiroAlunoModal);
+      return;
+    }
+
+    const payButton = event.target.closest('.btn-baixar-cobranca');
+    if (payButton) {
+      financeiroPagamentoForm.action = `/financeiro/cobrancas/${payButton.dataset.id}/pagar`;
+      financeiroPagamentoForm.elements.namedItem('ano').value = payButton.dataset.ano || '<%= selectedYear %>';
+      financeiroPagamentoForm.elements.namedItem('mes').value = payButton.dataset.mes || '<%= selectedMonth %>';
+      financeiroPagamentoForm.elements.namedItem('status').value = payButton.dataset.status || '';
+      financeiroPagamentoForm.elements.namedItem('turma').value = payButton.dataset.filtroTurma || '';
+      financeiroPagamentoForm.elements.namedItem('aluno').value = payButton.dataset.filtroAluno || '';
+      renderPagamentoSugestoes(payButton);
+      openModal(financeiroPagamentoModal);
+    }
+  });
+
+  btnFecharFinanceiroConfigModal.addEventListener('click', () => closeModal(financeiroConfigModal));
+  btnCancelarFinanceiroConfigModal.addEventListener('click', () => closeModal(financeiroConfigModal));
+  if (btnFecharFinanceiroMissingStudentsModal) {
+    btnFecharFinanceiroMissingStudentsModal.addEventListener('click', () => closeModal(financeiroMissingStudentsModal));
+  }
+  btnFecharFinanceiroAlunoModal.addEventListener('click', () => closeModal(financeiroAlunoModal));
+  btnCancelarFinanceiroAlunoModal.addEventListener('click', () => closeModal(financeiroAlunoModal));
+  btnFecharFinanceiroPagamentoModal.addEventListener('click', () => closeModal(financeiroPagamentoModal));
+  btnCancelarFinanceiroPagamentoModal.addEventListener('click', () => closeModal(financeiroPagamentoModal));
+
+  [financeiroConfigModal, financeiroMissingStudentsModal, financeiroAlunoModal, financeiroPagamentoModal].forEach((modal) => {
+    if (!modal) return;
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) closeModal(modal);
+    });
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!financeiroPagamentoModal.hidden) closeModal(financeiroPagamentoModal);
+    if (financeiroMissingStudentsModal && !financeiroMissingStudentsModal.hidden) closeModal(financeiroMissingStudentsModal);
+    if (!financeiroAlunoModal.hidden) closeModal(financeiroAlunoModal);
+    if (!financeiroConfigModal.hidden) closeModal(financeiroConfigModal);
+  });
+</script>
+
+<%- include('../layout_end') %>

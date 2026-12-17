@@ -39,11 +39,21 @@ Variáveis usadas atualmente:
 - `DB_PORT` (default: `3306`)
 - `DB_USER` (default: `root`)
 - `DB_PASSWORD` (default: `root`)
-- `DB_NAME` (default: `escola`)
+- `DB_NAME` (default: `escola` apenas em desenvolvimento)
 - `SESSION_SECRET` (default: `secret`)
 - `PORT` (default: `3000`)
+- `OPENROUTER_API_KEY` (obrigatória para análise IA no modal da foto do aluno)
+- `OPENROUTER_MODEL` (obrigatória para análise IA; ex.: `openai/gpt-4.1-mini`)
+- `OPENROUTER_SITE_URL` (opcional; default interno: `http://localhost`)
+- `OPENROUTER_SITE_NAME` (opcional; default interno: `CESF Node.js`)
 
-Observação: os defaults permitem subir o sistema sem `.env`, mas não é recomendado para produção.
+Observação: os defaults permitem subir o sistema sem `.env` apenas em desenvolvimento. Em `NODE_ENV=production` o container exige `DB_NAME` definido e valida se a tabela `usuario` existe no schema informado.
+
+Análise IA na foto do aluno:
+
+- Ao clicar na foto do aluno na listagem de `alunos`, o modal abre a imagem maior e dispara uma análise textual usando OpenRouter.
+- O prompt vem pré-carregado, mas pode ser ajustado manualmente antes de reenviar.
+- O backend envia ao modelo os dados cadastrais do aluno, matrículas por ano e um resumo consolidado do histórico/notas/faltas.
 
 ## Executar
 

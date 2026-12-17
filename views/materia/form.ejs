@@ -4,6 +4,7 @@
   <form method="post" action="<%= item && item['cd_materia'] ? '/materia/' + item['cd_materia'] + '/editar' : '/materia/novo' %>">
     <label>Código da Matéria<input name="cd_materia" value="<%= item ? item['cd_materia'] : '' %>" /></label>
     <label>Nome<input name="dsc_materia" value="<%= item ? item['dsc_materia'] : '' %>" /></label>
+    <label>Ordem<input name="ordem" type="number" step="1" required value="<%= item ? item['ordem'] : '' %>" /></label>
     <button class="btn primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button>
     <a class="btn" href="/materia">Cancelar</a>
   </form>

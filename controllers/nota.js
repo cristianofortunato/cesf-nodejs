@@ -205,21 +205,33 @@ module.exports = {
           const alunoId = Number(alunos[i]);
           if (Number.isNaN(alunoId)) continue;
 
-          let nota = String(notas[i] ?? '').trim().replace(',', '.');
-          let notaNum = Number(nota);
-          if (Number.isNaN(notaNum)) notaNum = 0;
-          if (notaNum < 0) notaNum = 0;
-          if (notaNum > 10) notaNum = 10;
-          notaNum = Math.round(notaNum * 10) / 10;
+          const notaText = String(notas[i] ?? '').trim().replace(',', '.');
+          const faltaText = String(faltas[i] ?? '').trim();
+          const hasExistingRecord = !Number.isNaN(id) && id > 0;
+          const hasNotaValue = notaText !== '';
+          const hasFaltaValue = faltaText !== '';
 
-          let faltaNum = parseInt(String(faltas[i] ?? '').replace(/[^0-9]/g, ''), 10);
+          let notaNum = null;
+          if (hasNotaValue) {
+            notaNum = Number(notaText);
+            if (Number.isNaN(notaNum)) notaNum = 0;
+            if (notaNum < 0) notaNum = 0;
+            if (notaNum > 10) notaNum = 10;
+            notaNum = Math.round(notaNum * 10) / 10;
+          }
+
+          let faltaNum = parseInt(faltaText.replace(/[^0-9]/g, ''), 10);
           if (Number.isNaN(faltaNum)) faltaNum = 0;
           if (faltaNum < 0) faltaNum = 0;
           if (faltaNum > 999) faltaNum = 999;
 
           const aprovadaNum = Number(aprovadas[i]) === 1 ? 1 : 0;
 
-          if (!Number.isNaN(id) && id > 0) {
+          if (!hasExistingRecord && !hasNotaValue && !hasFaltaValue && aprovadaNum === 1) {
+            continue;
+          }
+
+          if (hasExistingRecord) {
             await conn.query(
               'UPDATE nota SET nota = ?, falta = ?, flg_aprovada = ? WHERE cd_nota = ?',
               [notaNum, faltaNum, aprovadaNum, id]

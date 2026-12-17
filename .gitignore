@@ -10,3 +10,8 @@ storage/private/
 
 # Configuracoes locais do editor
 .vscode/
+
+# Logs, builds e relatorios locais
+logs/
+dist/
+reports/

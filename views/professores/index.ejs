@@ -1,11 +1,12 @@
-<%- include('../layout', { title: 'Professores e Funcionários', user: user, body: '' }) %>
+<%- include('../layout', { title: 'Professores e Funcionarios', user: user, body: '' }) %>
 <section>
-  <h2>Professores e Funcionários</h2>
+  <h2>Professores e Funcionarios</h2>
+  <button id="btnNovoAluno" class="btn primary" type="button"><i class="fa-solid fa-plus"></i> Novo Professor</button>
 
   <div class="search-row">
     <label for="nomeBusca">Pesquisar por nome</label>
     <div class="search-controls">
-      <input id="nomeBusca" type="text" placeholder="Digite o nome do professor ou funcionário" autocomplete="off" />
+      <input id="nomeBusca" type="text" placeholder="Digite o nome do professor ou funcionario" autocomplete="off" />
       <button id="btnBuscar" class="btn" type="button"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button>
     </div>
     <small class="muted">A tabela será preenchida somente após a pesquisa.</small>
@@ -20,13 +21,13 @@
           <th>Ações</th>
         </tr>
       </thead>
-      <tbody id="professoresTableBody"></tbody>
+      <tbody id="alunosTableBody"></tbody>
     </table>
   </div>
   <p id="searchStatus" class="muted">Informe um nome para pesquisar.</p>
 </section>
 
-<div id="professorModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
+<div id="alunoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" hidden>
   <div class="modal-card">
     <button id="btnFecharModal" class="modal-close" type="button" aria-label="Fechar">
       <i class="fa-solid fa-xmark"></i>
@@ -48,19 +49,180 @@
   </div>
 </div>
 
+<!-- Modal: Novo Professor -->
+<div id="novoAlunoModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="novoAlunoTitulo" hidden>
+  <div class="modal-card modal-card-form">
+    <button id="btnFecharNovoModal" class="modal-close" type="button" aria-label="Fechar">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <h3 id="novoAlunoTitulo"><i class="fa-solid fa-user-plus"></i> Novo Professor</h3>
+
+    <div id="novoAlunoError" class="error" hidden></div>
+
+    <form id="novoAlunoForm" method="post" action="/professores/novo" enctype="multipart/form-data" novalidate>
+
+      <!-- FOTO -->
+      <div class="form-section">
+        <h4 class="form-section-title"><i class="fa-solid fa-camera"></i> Foto</h4>
+        <div class="foto-upload-wrap">
+          <div class="foto-upload-preview-wrap" id="novoFotoPreviewWrap">
+            <img id="novoFotoPreview" class="foto-upload-preview-img" alt="Preview da foto" hidden />
+            <div id="novoFotoPlaceholder" class="foto-upload-placeholder">
+              <i class="fa-solid fa-user fa-2x"></i>
+            </div>
+          </div>
+          <div>
+            <label class="btn" for="novoFotoInput" style="cursor:pointer;">
+              <i class="fa-solid fa-upload"></i> Escolher foto
+            </label>
+            <input id="novoFotoInput" name="foto" type="file" accept="image/*" style="display:none" />
+            <p class="muted" style="font-size:.82rem;margin-top:6px;">JPG, PNG, GIF ou WebP &mdash; máx. 5 MB</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- DADOS PESSOAIS -->
+      <div class="form-section">
+        <h4 class="form-section-title"><i class="fa-solid fa-id-card"></i> Dados Pessoais</h4>
+        <div class="modal-grid">
+          <label>Nome <span class="required">*</span><input name="nome" required maxlength="50" /></label>
+          <label>Nº Matrícula<input name="nr_matricula" type="number" min="0" /></label>
+          <label>Data de Nascimento
+            <input id="novoDtNascimento" name="dt_nascimento" type="date" />
+          </label>
+          <label>Sexo
+            <select name="sexo">
+              <option value="">— Selecionar —</option>
+              <option value="Masculino">Masculino</option>
+              <option value="Feminino">Feminino</option>
+            </select>
+          </label>
+          <label>Raça
+            <select name="raca">
+              <option value="">— Selecionar —</option>
+              <option value="Branca">Branca</option>
+              <option value="Preta">Preta</option>
+              <option value="Parda">Parda</option>
+              <option value="Amarela">Amarela</option>
+              <option value="Indígena">Indígena</option>
+            </select>
+          </label>
+          <label>Estado Civil
+            <select name="estado_civil">
+              <option value="">— Selecionar —</option>
+              <option value="Solteiro">Solteiro(a)</option>
+              <option value="Casado">Casado(a)</option>
+              <option value="Divorciado">Divorciado(a)</option>
+              <option value="Viúvo">Viúvo(a)</option>
+              <option value="União Estável">União Estável</option>
+            </select>
+          </label>
+          <label>Nacionalidade<input name="nacionalidade" maxlength="50" /></label>
+          <label>Naturalidade / Cidade natal<input name="naturalidade" maxlength="50" /></label>
+        </div>
+      </div>
+
+      <!-- ACESSO -->
+      <div class="form-section">
+        <h4 class="form-section-title"><i class="fa-solid fa-lock"></i> Acesso</h4>
+        <div class="modal-grid">
+          <label>Senha<input name="senha" type="password" maxlength="10" autocomplete="new-password" /></label>
+        </div>
+      </div>
+
+      <!-- FILIAÇÃO -->
+      <div class="form-section">
+        <h4 class="form-section-title"><i class="fa-solid fa-people-group"></i> Filiação</h4>
+        <div class="modal-grid">
+          <label style="grid-column:1/-1">Nome do Pai<input name="nome_pai" maxlength="50" /></label>
+          <label>CPF do Pai<input name="cpf_pai" class="cpf-mask-input" maxlength="14" placeholder="000.000.000-00" inputmode="numeric" /></label>
+          <label>CI do Pai<input name="ci_pai" maxlength="12" /></label>
+          <label style="grid-column:1/-1">Nome da Mãe<input name="nome_mae" maxlength="50" /></label>
+          <label>CPF da Mãe<input name="cpf_mae" class="cpf-mask-input" maxlength="14" placeholder="000.000.000-00" inputmode="numeric" /></label>
+          <label>CI da Mãe<input name="ci_mae" maxlength="12" /></label>
+        </div>
+      </div>
+
+      <!-- RESPONSÁVEL -->
+      <div class="form-section">
+        <h4 class="form-section-title"><i class="fa-solid fa-user-shield"></i> Responsável</h4>
+        <div class="modal-grid">
+          <label style="grid-column:1/-1">Responsável<input name="responsavel" maxlength="50" /></label>
+          <label>CPF do Responsável<input name="cpf_responsavel" class="cpf-mask-input" maxlength="14" placeholder="000.000.000-00" inputmode="numeric" /></label>
+          <label>CI do Responsável<input name="ci_responsavel" maxlength="12" /></label>
+          <label>Profissão do Responsável<input name="prof_responsavel" maxlength="50" /></label>
+        </div>
+      </div>
+
+      <!-- ENDEREÇO -->
+      <div class="form-section">
+        <h4 class="form-section-title"><i class="fa-solid fa-location-dot"></i> Endereço</h4>
+        <div class="modal-grid">
+          <label>CEP<input id="novoCep" name="cep" maxlength="9" placeholder="00000-000" inputmode="numeric" /></label>
+          <label>Endereço<input name="endereco" maxlength="50" /></label>
+          <label>Número<input name="numero" maxlength="10" /></label>
+          <label>Complemento<input name="complemento" maxlength="255" /></label>
+          <label>Bairro<input name="bairro" maxlength="50" /></label>
+          <label>Cidade<input name="cidade" maxlength="50" /></label>
+        </div>
+      </div>
+
+      <!-- CONTATO -->
+      <div class="form-section">
+        <h4 class="form-section-title"><i class="fa-solid fa-phone"></i> Contato</h4>
+        <div class="modal-grid">
+          <label>Telefone 1
+            <input id="novoTel1" name="telefone1" class="phone-mask-input" type="tel" maxlength="16" placeholder="(21) 99999-9999" inputmode="tel" />
+          </label>
+          <label>Telefone 2
+            <input id="novoTel2" name="telefone2" class="phone-mask-input" type="tel" maxlength="16" placeholder="(21) 99999-9999" inputmode="tel" />
+          </label>
+          <label style="grid-column:1/-1">E-mail
+            <input id="novoEmail" name="email" type="email" maxlength="50" />
+          </label>
+        </div>
+      </div>
+
+      <!-- INFORMAÇÕES ADICIONAIS -->
+      <div class="form-section">
+        <h4 class="form-section-title"><i class="fa-solid fa-file-lines"></i> Informações Adicionais</h4>
+        <div class="modal-grid">
+          <label>CI<input name="ci" maxlength="12" /></label>
+          <label>CTPS<input name="ctps" /></label>
+          <label>Formação<input name="formacao" /></label>
+          <label>Grau de Instrução<input name="grau_instrucao" /></label>
+          <label>Cargo<input name="cargo" /></label>
+          <label>Admissão<input name="admissao" maxlength="10" /></label>
+          <input name="saida" type="hidden" value="" />
+          <label>Nascimento (texto)<input name="nascimento" maxlength="50" /></label>
+          <input name="transferido" type="hidden" value="0" />
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button id="btnSalvarNovoAluno" class="btn primary" type="submit">
+          <i class="fa-solid fa-floppy-disk"></i> Salvar
+        </button>
+        <button id="btnCancelarNovoAluno" class="btn" type="button">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
   const nomeInput = document.getElementById('nomeBusca');
   const btnBuscar = document.getElementById('btnBuscar');
-  const professoresTableBody = document.getElementById('professoresTableBody');
+  const alunosTableBody = document.getElementById('alunosTableBody');
   const searchStatus = document.getElementById('searchStatus');
-  const professorModal = document.getElementById('professorModal');
+  const alunoModal = document.getElementById('alunoModal');
   const btnFecharModal = document.getElementById('btnFecharModal');
   const modalBody = document.getElementById('modalBody');
   const fotoModal = document.getElementById('fotoModal');
   const btnFecharFotoModal = document.getElementById('btnFecharFotoModal');
   const fotoModalImage = document.getElementById('fotoModalImage');
 
-  professorModal.hidden = true;
+  // Garante que o modal inicie fechado.
+  alunoModal.hidden = true;
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -78,14 +240,15 @@
     if (text.startsWith('data:image')) return text;
     if (text.startsWith('http://') || text.startsWith('https://') || text.startsWith('/')) return text;
 
+    // Campo `foto` guarda somente o nome do arquivo (ex.: joao.jpg).
     const fileName = text.split('/').pop().split('\\').pop().trim();
     if (!fileName) return '';
 
     return new URL(`/media/fotos/${encodeURIComponent(fileName)}`, window.location.origin).toString();
   }
 
-  function buildFotoCell(professor) {
-    const src = resolvePhotoSrc(professor.foto);
+  function buildFotoCell(aluno) {
+    const src = resolvePhotoSrc(aluno.foto);
     if (!src) {
       return '<div class="avatar-fallback"><i class="fa-solid fa-user"></i></div>';
     }
@@ -95,28 +258,30 @@
         type="button"
         class="btn-photo"
         data-photo-src="${escapeHtml(src)}"
-        data-photo-name="${escapeHtml(professor.nome || 'Professor')}"
-        aria-label="Ampliar foto de ${escapeHtml(professor.nome || 'Professor')}"
+        data-photo-name="${escapeHtml(aluno.nome || 'Professor')}"
+        aria-label="Ampliar foto de ${escapeHtml(aluno.nome || 'Professor')}"
         title="Clique para ampliar"
       >
-        <img src="${escapeHtml(src)}" alt="Foto de ${escapeHtml(professor.nome || 'Professor')}" class="avatar-thumb" />
+        <img src="${escapeHtml(src)}" alt="Foto de ${escapeHtml(aluno.nome || 'Professor')}" class="avatar-thumb" />
       </button>
     `;
   }
 
-  function renderRows(professores) {
-    if (!professores.length) {
-      professoresTableBody.innerHTML = '<tr><td colspan="3" class="muted">Nenhum professor encontrado.</td></tr>';
+  function renderRows(alunos) {
+    if (!alunos.length) {
+      alunosTableBody.innerHTML = '<tr><td colspan="3" class="muted">Nenhum professor encontrado.</td></tr>';
       return;
     }
 
-    professoresTableBody.innerHTML = professores.map((professor) => `
+    alunosTableBody.innerHTML = alunos.map((aluno) => `
       <tr>
-        <td>${buildFotoCell(professor)}</td>
-        <td>${escapeHtml(professor.nome || '-')}</td>
+        <td>${buildFotoCell(aluno)}</td>
+        <td>${escapeHtml(aluno.nome || '-')}</td>
         <td>
           <div class="action-group">
-            <button class="btn btn-view action-btn" type="button" data-id="${escapeHtml(professor.cod)}"><i class="fa-solid fa-eye"></i> Visualizar</button>
+            <button class="btn btn-view action-btn" type="button" data-id="${escapeHtml(aluno.cod)}"><i class="fa-solid fa-eye"></i> Visualizar</button>
+            <button class="btn action-btn btn-edit" type="button" data-edit-id="${escapeHtml(aluno.cod)}"><i class="fa-solid fa-pen-to-square"></i> Editar</button>
+            <button class="btn danger action-btn" type="button" data-excluir-id="${escapeHtml(aluno.cod)}" data-excluir-nome="${escapeHtml(aluno.nome || '')}"><i class="fa-solid fa-trash"></i> Excluir</button>
           </div>
         </td>
       </tr>
@@ -126,11 +291,21 @@
   function formatFieldName(field) {
     const map = {
       cod: 'Código',
+      nr_matricula: 'Matrícula',
+      dt_nascimento: 'Data de Nascimento',
       nome: 'Nome',
       senha: 'Senha',
       perfildousuario: 'Perfil do Usuário',
       foto: 'Foto',
       sexo: 'Sexo',
+      transferido: 'Transferido',
+      data_transferencia: 'Data de Transferência',
+      nome_pai: 'Nome do Pai',
+      cpf_pai: 'CPF do Pai',
+      ci_pai: 'CI do Pai',
+      nome_mae: 'Nome da Mãe',
+      cpf_mae: 'CPF da Mãe',
+      ci_mae: 'CI da Mãe',
       endereco: 'Endereço',
       bairro: 'Bairro',
       cidade: 'Cidade',
@@ -138,6 +313,7 @@
       telefone2: 'Telefone 2',
       email: 'E-mail',
       cep: 'CEP',
+      nascimento: 'Nascimento',
       estado_civil: 'Estado Civil',
       nacionalidade: 'Nacionalidade',
       naturalidade: 'Naturalidade',
@@ -148,6 +324,10 @@
       cargo: 'Cargo',
       saida: 'Saída',
       admissao: 'Admissão',
+      cpf_responsavel: 'CPF do Responsável',
+      responsavel: 'Responsável',
+      ci_responsavel: 'CI do Responsável',
+      prof_responsavel: 'Profissão do Responsável',
       numero: 'Número',
       complemento: 'Complemento',
       raca: 'Raça'
@@ -156,16 +336,16 @@
     return map[field] || field.replaceAll('_', ' ');
   }
 
-  function renderModal(professor) {
-    const fields = Object.entries(professor || {});
+  function renderModal(aluno) {
+    const fields = Object.entries(aluno || {});
     if (!fields.length) {
       modalBody.innerHTML = '<p class="muted">Nenhum dado para exibir.</p>';
       return;
     }
 
-    const photoSrc = resolvePhotoSrc(professor.foto);
+    const photoSrc = resolvePhotoSrc(aluno.foto);
     const fotoBlock = photoSrc
-      ? `<div class="modal-photo-wrap"><img src="${escapeHtml(photoSrc)}" alt="Foto de ${escapeHtml(professor.nome || 'Professor')}" class="modal-photo" /></div>`
+      ? `<div class="modal-photo-wrap"><img src="${escapeHtml(photoSrc)}" alt="Foto de ${escapeHtml(aluno.nome || 'Professor')}" class="modal-photo" /></div>`
       : '';
 
     const dataItems = fields
@@ -184,20 +364,20 @@
 
   async function abrirModal(id) {
     modalBody.innerHTML = '<p class="muted">Carregando dados...</p>';
-    professorModal.hidden = false;
+    alunoModal.hidden = false;
 
     try {
       const response = await fetch(`/professores/${id}/detalhes`);
       if (!response.ok) throw new Error('Falha ao carregar dados do professor.');
-      const professor = await response.json();
-      renderModal(professor);
+      const aluno = await response.json();
+      renderModal(aluno);
     } catch (err) {
       modalBody.innerHTML = `<p class="error">${escapeHtml(err.message)}</p>`;
     }
   }
 
   function fecharModal() {
-    professorModal.hidden = true;
+    alunoModal.hidden = true;
   }
 
   function abrirFotoModal(src, nome) {
@@ -211,10 +391,10 @@
     fotoModalImage.removeAttribute('src');
   }
 
-  async function buscarProfessores() {
+  async function buscarAlunos() {
     const nome = nomeInput.value.trim();
     if (!nome) {
-      professoresTableBody.innerHTML = '';
+      alunosTableBody.innerHTML = '';
       searchStatus.textContent = 'Informe um nome para pesquisar.';
       return;
     }
@@ -223,24 +403,24 @@
     try {
       const response = await fetch(`/professores/buscar?nome=${encodeURIComponent(nome)}`);
       if (!response.ok) throw new Error('Erro ao consultar professores.');
-      const professores = await response.json();
-      renderRows(Array.isArray(professores) ? professores : []);
-      searchStatus.textContent = `${Array.isArray(professores) ? professores.length : 0} professor(es) encontrado(s).`;
+      const alunos = await response.json();
+      renderRows(Array.isArray(alunos) ? alunos : []);
+      searchStatus.textContent = `${Array.isArray(alunos) ? alunos.length : 0} professor(es) encontrado(s).`;
     } catch (err) {
-      professoresTableBody.innerHTML = '';
+      alunosTableBody.innerHTML = '';
       searchStatus.textContent = err.message;
     }
   }
 
-  btnBuscar.addEventListener('click', buscarProfessores);
+  btnBuscar.addEventListener('click', buscarAlunos);
   nomeInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      buscarProfessores();
+      buscarAlunos();
     }
   });
 
-  professoresTableBody.addEventListener('click', (event) => {
+  alunosTableBody.addEventListener('click', (event) => {
     const photoButton = event.target.closest('.btn-photo');
     if (photoButton) {
       const src = photoButton.dataset.photoSrc;
@@ -249,17 +429,25 @@
       return;
     }
 
+    const editButton = event.target.closest('.btn-edit');
+    if (editButton) {
+      const alunoId = editButton.dataset.editId;
+      if (!alunoId) return;
+      abrirEditarModal(alunoId);
+      return;
+    }
+
     const button = event.target.closest('.btn-view');
     if (!button) return;
-    const professorId = button.dataset.id;
-    if (!professorId) return;
-    abrirModal(professorId);
+    const alunoId = button.dataset.id;
+    if (!alunoId) return;
+    abrirModal(alunoId);
   });
 
   btnFecharModal.addEventListener('click', fecharModal);
   btnFecharFotoModal.addEventListener('click', fecharFotoModal);
-  professorModal.addEventListener('click', (event) => {
-    if (event.target === professorModal) fecharModal();
+  alunoModal.addEventListener('click', (event) => {
+    if (event.target === alunoModal) fecharModal();
   });
   fotoModal.addEventListener('click', (event) => {
     if (event.target === fotoModal) fecharFotoModal();
@@ -270,9 +458,438 @@
       fecharFotoModal();
       return;
     }
-    if (!professorModal.hidden) fecharModal();
+    if (!alunoModal.hidden) fecharModal();
+  });
+
+  // ── Modal: Novo Professor ──────────────────────────────────────────────────────
+
+  const novoAlunoModal   = document.getElementById('novoAlunoModal');
+  const novoAlunoTitulo  = document.getElementById('novoAlunoTitulo');
+  const btnNovoAluno     = document.getElementById('btnNovoAluno');
+  const btnFecharNovo    = document.getElementById('btnFecharNovoModal');
+  const btnCancelarNovo  = document.getElementById('btnCancelarNovoAluno');
+  const btnSalvarNovo    = document.getElementById('btnSalvarNovoAluno');
+  const novoAlunoForm    = document.getElementById('novoAlunoForm');
+  const novoAlunoError   = document.getElementById('novoAlunoError');
+  const novoFotoInput    = document.getElementById('novoFotoInput');
+  const novoFotoPreview  = document.getElementById('novoFotoPreview');
+  const novoFotoPlaceholder = document.getElementById('novoFotoPlaceholder');
+  const novoCepInput     = document.getElementById('novoCep');
+  const enderecoInput    = novoAlunoForm.elements.namedItem('endereco');
+  const bairroInput      = novoAlunoForm.elements.namedItem('bairro');
+  const cidadeInput      = novoAlunoForm.elements.namedItem('cidade');
+  const complementoInput = novoAlunoForm.elements.namedItem('complemento');
+  let ultimoCepBuscado   = '';
+  let modoEdicao         = false;
+  let alunoEditandoId    = null;
+
+  function normalizeDateForInput(v) {
+    if (!v) return '';
+    const s = String(v);
+    const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : '';
+  }
+
+  function formatCep(v) {
+    return String(v || '').replace(/\D/g, '').slice(0, 8);
+  }
+
+  function aplicarDadosNoFormulario(aluno) {
+    const data = aluno || {};
+    for (const [key, raw] of Object.entries(data)) {
+      if (key === 'foto' || key === 'senha') continue;
+      const field = novoAlunoForm.elements.namedItem(key);
+      if (!field) continue;
+
+      if (key === 'dt_nascimento') {
+        field.value = normalizeDateForInput(raw);
+      } else if (key === 'transferido') {
+        field.value = Number(raw) ? '1' : '0';
+      } else if (key === 'cep') {
+        field.value = formatCep(raw);
+      } else if (raw === null || raw === undefined) {
+        field.value = '';
+      } else {
+        field.value = String(raw);
+      }
+    }
+
+    const fotoSrc = resolvePhotoSrc(data.foto);
+    if (fotoSrc) {
+      novoFotoPreview.src = fotoSrc;
+      novoFotoPreview.hidden = false;
+      novoFotoPlaceholder.hidden = true;
+    } else {
+      novoFotoPreview.removeAttribute('src');
+      novoFotoPreview.hidden = true;
+      novoFotoPlaceholder.hidden = false;
+    }
+  }
+
+  function abrirNovoModal() {
+    modoEdicao = false;
+    alunoEditandoId = null;
+    novoAlunoTitulo.innerHTML = '<i class="fa-solid fa-user-plus"></i> Novo Professor';
+    btnSalvarNovo.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Salvar';
+    novoAlunoModal.hidden = false;
+    novoAlunoError.hidden = true;
+    novoAlunoError.textContent = '';
+    ultimoCepBuscado = '';
+    novoAlunoForm.reset();
+    const senhaEl = novoAlunoForm.elements.namedItem('senha');
+    if (senhaEl) senhaEl.placeholder = '';
+    novoFotoPreview.hidden = true;
+    novoFotoPlaceholder.hidden = false;
+  }
+
+  async function abrirEditarModal(id) {
+    abrirNovoModal();
+    modoEdicao = true;
+    alunoEditandoId = id;
+    novoAlunoTitulo.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Editar Professor';
+    btnSalvarNovo.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Salvar Alteracoes';
+    const senhaEl = novoAlunoForm.elements.namedItem('senha');
+    if (senhaEl) senhaEl.placeholder = 'Deixe em branco para manter a senha atual';
+
+    novoAlunoError.hidden = true;
+    btnSalvarNovo.disabled = true;
+    try {
+      const response = await fetch(`/professores/${encodeURIComponent(id)}/detalhes`);
+      if (!response.ok) throw new Error('Falha ao carregar dados para edicao.');
+      const aluno = await response.json();
+      aplicarDadosNoFormulario(aluno);
+    } catch (err) {
+      novoAlunoError.textContent = err.message;
+      novoAlunoError.hidden = false;
+    } finally {
+      btnSalvarNovo.disabled = false;
+    }
+  }
+
+  function fecharNovoModal() {
+    novoAlunoModal.hidden = true;
+  }
+
+  btnNovoAluno.addEventListener('click', abrirNovoModal);
+  btnFecharNovo.addEventListener('click', fecharNovoModal);
+  btnCancelarNovo.addEventListener('click', fecharNovoModal);
+  novoAlunoModal.addEventListener('click', (e) => { if (e.target === novoAlunoModal) fecharNovoModal(); });
+
+  // Preview de foto
+  novoFotoInput.addEventListener('change', function () {
+    const file = this.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      novoFotoPreview.src = e.target.result;
+      novoFotoPreview.hidden = false;
+      novoFotoPlaceholder.hidden = true;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Máscara de telefone: formata como (DDD) XXXXX-XXXX enquanto digita
+  function applyPhoneMask(input) {
+    input.addEventListener('input', function () {
+      let d = this.value.replace(/\D/g, '').slice(0, 11);
+      if (d.length === 0)       { this.value = ''; return; }
+      if (d.length <= 2)        { this.value = `(${d}`; return; }
+      if (d.length <= 7)        { this.value = `(${d.slice(0,2)}) ${d.slice(2)}`; return; }
+      this.value = `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+    });
+
+    // Se sair do campo com apenas 9 dígitos, infere DDD 21
+    input.addEventListener('blur', function () {
+      const d = this.value.replace(/\D/g, '');
+      if (d.length === 9) {
+        this.value = `(21) ${d.slice(0,5)}-${d.slice(5)}`;
+      }
+    });
+  }
+
+  document.querySelectorAll('.phone-mask-input').forEach(applyPhoneMask);
+
+  function normalizeCep(v) {
+    return String(v || '').replace(/\D/g, '').slice(0, 8);
+  }
+
+  function applyCepMask(input) {
+    input.addEventListener('input', function () {
+      const digits = normalizeCep(this.value);
+      if (digits.length <= 5) {
+        this.value = digits;
+      } else {
+        this.value = `${digits.slice(0, 5)}-${digits.slice(5)}`;
+      }
+    });
+  }
+
+  async function consultarCep(cepDigits) {
+    if (!cepDigits || cepDigits.length !== 8) return;
+    if (cepDigits === ultimoCepBuscado) return;
+    ultimoCepBuscado = cepDigits;
+
+    // Sempre limpa os campos de autopreenchimento antes de nova consulta
+    if (enderecoInput) enderecoInput.value = '';
+    if (bairroInput) bairroInput.value = '';
+    if (cidadeInput) cidadeInput.value = '';
+    if (complementoInput) complementoInput.value = '';
+
+    try {
+      const resp = await fetch(`https://viacep.com.br/ws/${cepDigits}/json/`);
+      if (!resp.ok) throw new Error('Falha ao consultar CEP');
+      const data = await resp.json();
+      if (data.erro) throw new Error('CEP não encontrado');
+
+      if (enderecoInput) enderecoInput.value = data.logradouro || '';
+      if (bairroInput) bairroInput.value = data.bairro || '';
+      if (cidadeInput) cidadeInput.value = data.localidade || '';
+      if (complementoInput) complementoInput.value = data.complemento || '';
+
+      novoAlunoError.hidden = true;
+      novoAlunoError.textContent = '';
+    } catch (err) {
+      novoAlunoError.textContent = `CEP: ${err.message}`;
+      novoAlunoError.hidden = false;
+      ultimoCepBuscado = '';
+    }
+  }
+
+  if (novoCepInput) {
+    applyCepMask(novoCepInput);
+    novoCepInput.addEventListener('input', function () {
+      const digits = normalizeCep(this.value);
+      if (digits.length === 8) consultarCep(digits);
+    });
+    novoCepInput.addEventListener('blur', function () {
+      const digits = normalizeCep(this.value);
+      if (digits.length === 8) consultarCep(digits);
+    });
+  }
+
+  // Máscara de CPF: 000.000.000-00
+  function applyCpfMask(input) {
+    input.addEventListener('input', function () {
+      const d = this.value.replace(/\D/g, '').slice(0, 11);
+      if (d.length <= 3) {
+        this.value = d;
+      } else if (d.length <= 6) {
+        this.value = `${d.slice(0, 3)}.${d.slice(3)}`;
+      } else if (d.length <= 9) {
+        this.value = `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+      } else {
+        this.value = `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+      }
+    });
+  }
+
+  function isValidCPF(value) {
+    const cpf = (value || '').replace(/\D/g, '');
+    if (!cpf) return true; // campo opcional
+    if (cpf.length !== 11) return false;
+    if (/^(\d)\1{10}$/.test(cpf)) return false;
+
+    let sum = 0;
+    for (let i = 0; i < 9; i++) sum += Number(cpf[i]) * (10 - i);
+    let firstDigit = (sum * 10) % 11;
+    if (firstDigit === 10) firstDigit = 0;
+    if (firstDigit !== Number(cpf[9])) return false;
+
+    sum = 0;
+    for (let i = 0; i < 10; i++) sum += Number(cpf[i]) * (11 - i);
+    let secondDigit = (sum * 10) % 11;
+    if (secondDigit === 10) secondDigit = 0;
+    return secondDigit === Number(cpf[10]);
+  }
+
+  document.querySelectorAll('.cpf-mask-input').forEach(applyCpfMask);
+
+  // Validação de e-mail
+  function isValidEmail(v) {
+    return !v || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+  }
+
+  // Envio do formulário via fetch (multipart para suportar foto)
+  novoAlunoForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+
+    if (novoCepInput) {
+      novoCepInput.value = normalizeCep(novoCepInput.value);
+    }
+
+    // Validar nome obrigatório
+    const nomeAlunoEl = novoAlunoForm.elements.namedItem('nome');
+    if (!nomeAlunoEl || !String(nomeAlunoEl.value || '').trim()) {
+      if (nomeAlunoEl) {
+        nomeAlunoEl.setCustomValidity('Informe o nome do professor.');
+        nomeAlunoEl.reportValidity();
+      }
+      return;
+    }
+    nomeAlunoEl.setCustomValidity('');
+
+    // Validar e-mail
+    const emailEl = document.getElementById('novoEmail');
+    if (!isValidEmail(emailEl.value.trim())) {
+      emailEl.setCustomValidity('Informe um e-mail válido ou deixe em branco.');
+      emailEl.reportValidity();
+      return;
+    }
+    emailEl.setCustomValidity('');
+
+    // Validar telefones (se preenchidos, devem ter 11 dígitos)
+    for (const telEl of document.querySelectorAll('.phone-mask-input')) {
+      const digits = telEl.value.replace(/\D/g, '');
+      if (digits && digits.length !== 11) {
+        telEl.setCustomValidity('Informe DDD + 9 dígitos. Ex: (21) 99999-9999');
+        telEl.reportValidity();
+        return;
+      }
+      telEl.setCustomValidity('');
+    }
+
+    // Validar CPF (pai, mãe, responsável) se preenchidos
+    for (const cpfEl of document.querySelectorAll('.cpf-mask-input')) {
+      if (!isValidCPF(cpfEl.value)) {
+        cpfEl.setCustomValidity('Informe um CPF válido. Ex: 123.456.789-09');
+        cpfEl.reportValidity();
+        return;
+      }
+      cpfEl.setCustomValidity('');
+    }
+
+    novoAlunoError.hidden = true;
+    btnSalvarNovo.disabled = true;
+    btnSalvarNovo.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando&hellip;';
+
+    try {
+      const formData = new FormData(novoAlunoForm);
+      const endpoint = modoEdicao
+        ? `/professores/${encodeURIComponent(alunoEditandoId)}/editar-modal`
+        : '/professores/novo';
+      const response = await fetch(endpoint, { method: 'POST', body: formData });
+      const result   = await response.json();
+
+      if (!result.ok) throw new Error(result.error || 'Erro ao salvar');
+
+      fecharNovoModal();
+      mostrarSucesso(modoEdicao ? 'Professor atualizado com sucesso!' : 'Professor cadastrado com sucesso!');
+
+      // Atualiza a tabela se já havia uma busca ativa
+      if (nomeInput.value.trim()) {
+        await buscarAlunos();
+      } else {
+        searchStatus.textContent = 'Professor cadastrado com sucesso!';
+      }
+    } catch (err) {
+      novoAlunoError.textContent = err.message;
+      novoAlunoError.hidden = false;
+    } finally {
+      btnSalvarNovo.disabled = false;
+      btnSalvarNovo.innerHTML = modoEdicao
+        ? '<i class="fa-solid fa-floppy-disk"></i> Salvar Alteracoes'
+        : '<i class="fa-solid fa-floppy-disk"></i> Salvar';
+    }
+  });
+
+  // Fechar novoAlunoModal com Escape (sem fechar os outros)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!novoAlunoModal.hidden) { fecharNovoModal(); return; }
+    const confirmarExclusaoModal = document.getElementById('confirmarExclusaoModal');
+    if (!confirmarExclusaoModal.hidden) { confirmarExclusaoModal.hidden = true; excluirIdPendente = null; }
+  });
+
+  // ── Toast de Sucesso ──────────────────────────────────────────────────────
+  let toastTimer = null;
+  let excluirIdPendente = null;
+
+  function mostrarSucesso(msg) {
+    const successToast = document.getElementById('successToast');
+    const successToastMsg = document.getElementById('successToastMsg');
+    if (!successToast || !successToastMsg) return;
+    successToastMsg.textContent = msg;
+    successToast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { successToast.hidden = true; }, 2000);
+  }
+
+  // ── Modal: Confirmar Exclusão ─────────────────────────────────────────────
+  document.addEventListener('click', async (e) => {
+    const btnFecharToast = e.target.closest('#btnFecharToast');
+    if (btnFecharToast) {
+      const successToast = document.getElementById('successToast');
+      if (successToast) successToast.hidden = true;
+      if (toastTimer) clearTimeout(toastTimer);
+      return;
+    }
+
+    const btnExcluir = e.target.closest('[data-excluir-id]');
+    if (btnExcluir) {
+      const confirmarExclusaoModal = document.getElementById('confirmarExclusaoModal');
+      const confirmarExclusaoNome = document.getElementById('confirmarExclusaoNome');
+      if (!confirmarExclusaoModal || !confirmarExclusaoNome) return;
+      excluirIdPendente = btnExcluir.dataset.excluirId;
+      confirmarExclusaoNome.textContent = btnExcluir.dataset.excluirNome || `#${excluirIdPendente}`;
+      confirmarExclusaoModal.hidden = false;
+      return;
+    }
+
+    const btnCancelarExclusao = e.target.closest('#btnCancelarExclusao');
+    if (btnCancelarExclusao) {
+      const confirmarExclusaoModal = document.getElementById('confirmarExclusaoModal');
+      if (confirmarExclusaoModal) confirmarExclusaoModal.hidden = true;
+      excluirIdPendente = null;
+      return;
+    }
+
+    const btnConfirmarExclusao = e.target.closest('#btnConfirmarExclusao');
+    if (btnConfirmarExclusao) {
+      if (!excluirIdPendente) return;
+      const id = excluirIdPendente;
+      excluirIdPendente = null;
+      const confirmarExclusaoModal = document.getElementById('confirmarExclusaoModal');
+      if (confirmarExclusaoModal) confirmarExclusaoModal.hidden = true;
+      try {
+        const resp = await fetch(`/professores/${encodeURIComponent(id)}/excluir`, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        const data = await resp.json();
+        if (!data.ok) throw new Error(data.error || 'Erro ao excluir');
+        mostrarSucesso('Professor excluido com sucesso!');
+        if (nomeInput.value.trim()) await buscarAlunos();
+      } catch (err) {
+        alert('Erro ao excluir: ' + err.message);
+      }
+      return;
+    }
+
+    const confirmarExclusaoModal = document.getElementById('confirmarExclusaoModal');
+    if (confirmarExclusaoModal && e.target === confirmarExclusaoModal) {
+      confirmarExclusaoModal.hidden = true;
+      excluirIdPendente = null;
+    }
   });
 </script>
 
-<%- include('../layout_end') %>
+<!-- Toast de Sucesso -->
+<div id="successToast" class="toast-success" hidden>
+  <i class="fa-solid fa-circle-check"></i>
+  <span id="successToastMsg">Operação realizada com sucesso!</span>
+  <button id="btnFecharToast" class="toast-close" type="button" aria-label="Fechar">&times;</button>
+</div>
 
+<!-- Modal: Confirmar Exclusão -->
+<div id="confirmarExclusaoModal" class="modal-overlay" hidden>
+  <div class="modal-card" style="max-width:420px;text-align:center">
+    <h2 class="modal-title" style="color:var(--danger)"><i class="fa-solid fa-triangle-exclamation"></i> Confirmar Exclusão</h2>
+    <p style="margin:1.25rem 0">Deseja excluir o professor <strong id="confirmarExclusaoNome"></strong>?<br><small class="muted">Esta ação não pode ser desfeita.</small></p>
+    <div class="form-actions" style="justify-content:center;gap:1rem">
+      <button id="btnCancelarExclusao" class="btn" type="button">Cancelar</button>
+      <button id="btnConfirmarExclusao" class="btn danger" type="button"><i class="fa-solid fa-trash"></i> Excluir</button>
+    </div>
+  </div>
+</div>
+
+<%- include('../layout_end') %>

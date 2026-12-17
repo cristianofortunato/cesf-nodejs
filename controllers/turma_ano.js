@@ -20,7 +20,7 @@ async function findExistingEnrollment(cdAluno, ano) {
 function buildConflictMessage(existing) {
   const turmaParts = [existing.numero, existing.serie, existing.curso, existing.turno]
     .filter((value) => value !== null && typeof value !== 'undefined' && String(value).trim() !== '');
-  const turmaLabel = turmaParts.length ? turmaParts.join(' | ') : `código ${existing.cd_turma}`;
+  const turmaLabel = turmaParts.length ? turmaParts.join(' - ') : `código ${existing.cd_turma}`;
   return `O aluno já está vinculado à turma ${turmaLabel} no ano ${existing.ano}.`;
 }
 
@@ -47,17 +47,16 @@ module.exports = {
         return res.json([]);
       }
 
+      // turma não é vinculada a um ano específico, então lista todas as turmas cadastradas
       const [rows] = await pool.query(`
-        SELECT DISTINCT t.cd_turma, t.numero, t.serie, t.curso, t.turno
+        SELECT t.cd_turma, t.numero, t.serie, t.curso, t.turno
         FROM turma t
-        INNER JOIN turma_ano ta ON t.cd_turma = ta.cd_turma
-        WHERE ta.ano = ?
         ORDER BY t.numero ASC
-      `, [ano]);
+      `);
 
       const turmas = rows.map(r => ({
         cd_turma: r.cd_turma,
-        label: `${r.numero}|${r.serie}|${r.curso}|${r.turno}`
+        label: `${r.numero} - ${r.serie} - ${r.curso} - ${r.turno}`
       }));
 
       res.json(turmas);
@@ -156,7 +155,8 @@ module.exports = {
       const cdTurma = parseInt(req.body['cd_turma'], 10);
       const cdAluno = parseInt(req.body['cd_aluno'], 10);
       const ano = parseInt(req.body['ano'], 10);
-      const nrDiario = req.body['nr_diario'];
+      const nrDiarioRaw = req.body['nr_diario'];
+      const nrDiario = (nrDiarioRaw === undefined || nrDiarioRaw === null || String(nrDiarioRaw).trim() === '') ? 0 : nrDiarioRaw;
 
       const existing = await findExistingEnrollment(cdAluno, ano);
       if (existing) {
